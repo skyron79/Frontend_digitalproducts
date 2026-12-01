@@ -32,8 +32,38 @@ export function createOcean(
   uniforms.ENABLEWAVE.value = 1;
   uniforms.Wave1_Length.value = 2;
   uniforms.Wave2_Length.value = 2;
-  uniforms.Wave1_Height.value = 0.03;
-  uniforms.Wave2_Height.value = 0.0175;
+  const wave1Height = 0.03;
+  const wave2Height = 0.0175;
+  const randomWaveStrength = () => 0.65 + Math.random() * 0.95;
+  const randomTransitionDuration = () => 8 + Math.random() * 8;
+  let waveStrength = 1;
+  let startWaveStrength = waveStrength;
+  let targetWaveStrength = randomWaveStrength();
+  let waveInitialized = false;
+  let transitionStart = 0;
+  let transitionDuration = randomTransitionDuration();
+  let transitionEnd = 0;
+
+  const updateWaveStrength = (timeSeconds: number) => {
+    if (!waveInitialized) {
+      transitionStart = timeSeconds;
+      transitionEnd = transitionStart + transitionDuration;
+      waveInitialized = true;
+    } else if (timeSeconds >= transitionEnd) {
+      startWaveStrength = waveStrength;
+      transitionStart = timeSeconds;
+      targetWaveStrength = randomWaveStrength();
+      transitionDuration = randomTransitionDuration();
+      transitionEnd = transitionStart + transitionDuration;
+    }
+
+    const progress = Math.min((timeSeconds - transitionStart) / transitionDuration, 1);
+    const easedProgress = progress * progress * (3 - 2 * progress);
+    waveStrength = startWaveStrength
+      + (targetWaveStrength - startWaveStrength) * easedProgress;
+    uniforms.Wave1_Height.value = wave1Height * waveStrength;
+    uniforms.Wave2_Height.value = wave2Height * waveStrength;
+  };
 
   const context: WaterCtx = {
     u: uniforms,
@@ -54,6 +84,7 @@ export function createOcean(
     mesh,
     update: (timeSeconds) => {
       time.value = timeSeconds;
+      updateWaveStrength(timeSeconds);
       mesh.position.x = camera.position.x;
       mesh.position.z = camera.position.z;
     },
