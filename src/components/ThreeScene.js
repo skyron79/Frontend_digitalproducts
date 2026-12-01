@@ -107,7 +107,7 @@ export default defineComponent({
 
         ocean = createOcean(scene, camera, renderer)
         boat = new THREE.Group()
-        boat.position.set(0, 0.45, -10)
+        boat.position.set(0, 20, -10)
         scene.add(boat)
 
         const manager = new THREE.LoadingManager()
@@ -162,7 +162,7 @@ export default defineComponent({
           boat.rotation.y -= steering * 0.9 * turningStrength * Math.sign(speed) * delta
           boatForward.set(0, 0, -1).applyQuaternion(boat.quaternion)
           boat.position.addScaledVector(boatForward, speed * delta)
-          boat.position.y = 0.45 + Math.sin(elapsed * 1.8) * 0.04
+          boat.position.y = -0.4ssssssssss5 + Math.sin(elapsed * 1.8) * 0.04
           boat.rotation.z = THREE.MathUtils.damp(
             boat.rotation.z,
             -steering * 0.08,
