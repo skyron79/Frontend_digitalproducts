@@ -122,6 +122,10 @@ export default defineComponent({
         boatModel = gltf.scene
         boatModel.rotation.y = Math.PI
         boat.add(boatModel)
+        const boatBounds = new THREE.Box3().setFromObject(boatModel)
+        const boatBottomOffset = boatBounds.min.y - boat.position.y
+        const boatWaterlineOffset = -boatBottomOffset - 0.08
+        boat.position.y = boatWaterlineOffset
         camera.position.copy(boat.position).add(cameraOffset)
         camera.lookAt(boat.position.x, boat.position.y + 1, boat.position.z)
 
@@ -139,11 +143,11 @@ export default defineComponent({
         const clock = new THREE.Clock()
         const desiredCameraPosition = new THREE.Vector3()
         const boatForward = new THREE.Vector3()
+        const worldUp = new THREE.Vector3(0, 1, 0)
         let speed = 0
-        let elapsed = 0
+        let rippleStrength = 0
         const animate = (time) => {
           const delta = Math.min(clock.getDelta(), 0.05)
-          elapsed += delta
 
           const forward = pressedKeys.has('z')
             || pressedKeys.has('w')
@@ -160,12 +164,59 @@ export default defineComponent({
 
           const turningStrength = Math.min(Math.abs(speed) / 2, 1)
           boat.rotation.y -= steering * 0.9 * turningStrength * Math.sign(speed) * delta
-          boatForward.set(0, 0, -1).applyQuaternion(boat.quaternion)
+          boatForward.set(0, 0, -1).applyAxisAngle(worldUp, boat.rotation.y)
           boat.position.addScaledVector(boatForward, speed * delta)
-          boat.position.y = 0.45 + Math.sin(elapsed * 1.8) * 0.04
+
+          const targetRippleStrength = Math.min(Math.abs(speed) / 4, 1)
+          const rippleResponse = targetRippleStrength > rippleStrength ? 4 : 1.1
+          rippleStrength = THREE.MathUtils.damp(
+            rippleStrength,
+            targetRippleStrength,
+            rippleResponse,
+            delta,
+          )
+          const timeSeconds = time / 1000
+          ocean.update(timeSeconds, boat.position, rippleStrength)
+
+          const rightX = -boatForward.z
+          const rightZ = boatForward.x
+          const centerHeight = ocean.sampleSurface(
+            boat.position.x,
+            boat.position.z,
+            timeSeconds,
+          ).height
+          const bowHeight = ocean.sampleSurface(
+            boat.position.x + boatForward.x * 1.2,
+            boat.position.z + boatForward.z * 1.2,
+            timeSeconds,
+          ).height
+          const sternHeight = ocean.sampleSurface(
+            boat.position.x - boatForward.x * 1.2,
+            boat.position.z - boatForward.z * 1.2,
+            timeSeconds,
+          ).height
+          const rightHeight = ocean.sampleSurface(
+            boat.position.x + rightX * 0.65,
+            boat.position.z + rightZ * 0.65,
+            timeSeconds,
+          ).height
+          const leftHeight = ocean.sampleSurface(
+            boat.position.x - rightX * 0.65,
+            boat.position.z - rightZ * 0.65,
+            timeSeconds,
+          ).height
+          boat.position.y = (
+            centerHeight + bowHeight + sternHeight + rightHeight + leftHeight
+          ) / 5 + boatWaterlineOffset
+          boat.rotation.x = THREE.MathUtils.damp(
+            boat.rotation.x,
+            Math.atan2(bowHeight - sternHeight, 2.4),
+            3,
+            delta,
+          )
           boat.rotation.z = THREE.MathUtils.damp(
             boat.rotation.z,
-            -steering * 0.08,
+            -steering * 0.08 + Math.atan2(rightHeight - leftHeight, 1.3),
             4,
             delta,
           )
@@ -180,7 +231,6 @@ export default defineComponent({
           )
           camera.lookAt(boat.position.x, boat.position.y + 1, boat.position.z)
 
-          ocean.update(time / 1000)
           renderer.render(scene, camera)
           animationFrame = requestAnimationFrame(animate)
         }

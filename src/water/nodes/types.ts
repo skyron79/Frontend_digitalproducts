@@ -11,6 +11,8 @@ export interface WaterCtx {
   scene: THREE.Scene;
   renderer: THREE.WebGPURenderer;
   camera: THREE.PerspectiveCamera;
+  boatPosition: any;
+  boatWaveStrength: any;
   sunDirection: any;
   sunColor: any;
   sunIntensity: any;
@@ -36,6 +38,7 @@ export interface DepthData {
 }
 
 export interface WavesData {
+  positionWS: any;
   offset: any;
   normal: any;
   /** Wave_Top_Color mask (fragment-recomputed displacement y x 10, unclamped). */

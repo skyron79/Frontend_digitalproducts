@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, mix, positionLocal, screenUV, texture, vec4 } from 'three/tsl';
+import { Fn, mix, positionLocal, positionWorld, screenUV, texture, vec3, vec4 } from 'three/tsl';
 import type { WaterCtx } from './nodes/types';
 import type { TextureSlot } from './uniforms';
 import { DEFAULT_TEXTURES } from './uniforms';
@@ -15,6 +15,7 @@ import { buildCaustics } from './nodes/caustics';
 import { buildWaterNormal } from './nodes/normals';
 import { buildSpecular } from './nodes/specular';
 import { buildReflection } from './nodes/reflection';
+import { buildBoatRipples } from './nodes/boatRipples';
 
 const loader = new THREE.TextureLoader();
 
@@ -61,10 +62,16 @@ export function buildWaterMaterial(ctx: WaterCtx) {
   mat.side = THREE.FrontSide;
 
   const waves = buildWaves(ctx);
-  mat.positionNode = positionLocal.add(waves.offset);
+  const vertexRipples = buildBoatRipples(ctx, waves.positionWS);
+  mat.positionNode = positionLocal.add(vec3(
+    waves.offset.x,
+    waves.offset.z.negate(),
+    waves.offset.y.add(vertexRipples.height),
+  ));
 
   mat.colorNode = Fn(() => {
-    const N = buildWaterNormal(ctx, waves);
+    const ripples = buildBoatRipples(ctx, positionWorld);
+    const N = buildWaterNormal(ctx, waves).add(ripples.normal).normalize();
     const depthS = buildDepth(ctx, screenUV);
     const refr = buildRefraction(ctx, depthS);
     const depthR = buildDepth(ctx, refr.uv);
@@ -82,6 +89,7 @@ export function buildWaterMaterial(ctx: WaterCtx) {
     c = colorLayerAlpha(c, u.InterSec_Color, inter.mask);
     c = colorLayerAlpha(c, u.SL_Color, shore.mask);
     c = colorLayerAlpha(c, u.Wave_Top_Color, waves.height01);
+    c = colorLayerAlpha(c, u.Wave_Top_Color, ripples.crestMask.mul(0.24));
     c = colorLayerAlpha(c, u.SurfFoam_Color, foam.mask);
 
     let a: any = base.a;

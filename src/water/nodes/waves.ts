@@ -68,5 +68,5 @@ export function buildWaves(ctx: WaterCtx): WavesData {
   const dispYFrag = wave1(positionWorld).displacement.y.add(wave2(positionWorld).displacement.y);
   const height01 = dispYFrag.mul(10).mul(u.ENABLEWAVE);
 
-  return { offset, normal, height01 };
+  return { positionWS: posWSUndisplaced, offset, normal, height01 };
 }
