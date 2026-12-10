@@ -7,7 +7,18 @@ import { createWaterUniforms } from './uniforms';
 
 export interface Ocean {
   mesh: THREE.Mesh;
-  update: (timeSeconds: number) => void;
+  setWake: (
+    position: THREE.Vector2,
+    direction: THREE.Vector2,
+    strength: number,
+    curvature: number,
+  ) => void;
+  update: (
+    timeSeconds: number,
+    lightDirection: THREE.Vector3,
+    lightColor: THREE.Color,
+    lightIntensity: number,
+  ) => void;
   dispose: () => void;
 }
 
@@ -34,6 +45,13 @@ export function createOcean(
   uniforms.Wave2_Length.value = 2;
   const wave1Height = 0.03;
   const wave2Height = 0.0175;
+  const lightDirection = uniform(new THREE.Vector3(0.45, 0.8, 0.4));
+  const lightColor = uniform(new THREE.Color(0xffffff));
+  const lightIntensity = uniform(1);
+  const wakePosition = uniform(new THREE.Vector2());
+  const wakeDirection = uniform(new THREE.Vector2(0, 1));
+  const wakeStrength = uniform(0);
+  const wakeCurvature = uniform(0);
   const randomWaveStrength = () => 0.65 + Math.random() * 0.95;
   const randomTransitionDuration = () => 8 + Math.random() * 8;
   let waveStrength = 1;
@@ -73,17 +91,30 @@ export function createOcean(
     scene,
     renderer,
     camera,
-    sunDirection: uniform(new THREE.Vector3(0.45, 0.8, 0.4)),
-    sunColor: uniform(new THREE.Color(0xffffff)),
-    sunIntensity: uniform(1),
+    lightDirection,
+    lightColor,
+    lightIntensity,
+    wakePosition,
+    wakeDirection,
+    wakeStrength,
+    wakeCurvature,
   };
   const material = buildWaterMaterial(context);
   mesh.material = material;
 
   return {
     mesh,
-    update: (timeSeconds) => {
+    setWake: (position, direction, strength, curvature) => {
+      wakePosition.value.copy(position);
+      wakeDirection.value.copy(direction).normalize();
+      wakeStrength.value = THREE.MathUtils.clamp(strength, 0, 1);
+      wakeCurvature.value = curvature;
+    },
+    update: (timeSeconds, direction, color, intensity) => {
       time.value = timeSeconds;
+      lightDirection.value.copy(direction);
+      lightColor.value.copy(color);
+      lightIntensity.value = intensity;
       updateWaveStrength(timeSeconds);
       mesh.position.x = camera.position.x;
       mesh.position.z = camera.position.z;

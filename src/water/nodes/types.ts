@@ -11,9 +11,13 @@ export interface WaterCtx {
   scene: THREE.Scene;
   renderer: THREE.WebGPURenderer;
   camera: THREE.PerspectiveCamera;
-  sunDirection: any;
-  sunColor: any;
-  sunIntensity: any;
+  lightDirection: any;
+  lightColor: any;
+  lightIntensity: any;
+  wakePosition: any;
+  wakeDirection: any;
+  wakeStrength: any;
+  wakeCurvature: any;
 }
 
 /** Return value of buildDepth(ctx, uv). Two instances are created: screenUV and refracted UV. */

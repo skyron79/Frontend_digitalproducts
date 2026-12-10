@@ -1,4 +1,4 @@
-import { cameraPosition, exp2, float, mix, positionWorld, pow, reflect, saturate, vec3 } from 'three/tsl';
+import { cameraPosition, exp2, float, mix, nodeObject, positionWorld, pow, reflect, saturate, shadow, vec3 } from 'three/tsl';
 import type { WaterCtx } from './types';
 
 export interface LightingData {
@@ -14,7 +14,7 @@ export function buildSpecular(ctx: WaterCtx, waterNormal: any): LightingData {
   const { u } = ctx;
 
   // This Phong scalar intentionally excludes light color, shadow, and intensity.
-  const L = ctx.sunDirection.normalize();
+  const L = ctx.lightDirection.normalize();
   const V = cameraPosition.sub(positionWorld).normalize();
   const exponent = exp2(u.Specular_Spread.oneMinus().mul(10.0).add(1.0)); // 2^(10(1-spread)+1)
   const mainSpec = pow(saturate(reflect(L.negate(), waterNormal).dot(V)), exponent);
@@ -22,7 +22,10 @@ export function buildSpecular(ctx: WaterCtx, waterNormal: any): LightingData {
   const specSum = vec3(mainSpec);
   const lo = u.Specular_Size.oneMinus();
   const hard = specSum.smoothstep(lo, lo.add(0.15)); // 0.15 is a hard-coded constant, applied per component.
-  const specular = mix(specSum, hard, u.Specular_Hardness).mul(u.Specular_Color.rgb); // HDR: do not clamp.
+  const specular = mix(specSum, hard, u.Specular_Hardness)
+    .mul(u.Specular_Color.rgb)
+    .mul(ctx.lightColor)
+    .mul(ctx.lightIntensity); // HDR: do not clamp.
 
   // MeshBasicNodeMaterial uses a no-op BasicLightingModel.direct(), so light-driven shadow reception is not generated
   // and material.receivedShadowNode (a hook inside ShadowNode.setup) is never reached.
@@ -30,9 +33,8 @@ export function buildSpecular(ctx: WaterCtx, waterNormal: any): LightingData {
   let shadowFactor: any = float(0);
   const sun = findShadowSun(ctx);
   if (sun !== null && ctx.renderer.shadowMap.enabled) {
-    // Reuse demoScene's ShadowNode; NodeFrame deduplicates it, and its shadowPositionWorld includes waves.
-    const atten = (sun.shadow as any).shadowNode;
-    shadowFactor = atten.oneMinus().mul(u.ShadowColor.a); // PCF already yields [0,1], so saturate is unnecessary.
+    const atten: any = nodeObject(shadow(sun));
+    shadowFactor = atten.oneMinus().mul(u.ShadowColor.a).mul(ctx.lightIntensity); // PCF already yields [0,1], so saturate is unnecessary.
   }
 
   return { specular, shadowFactor };

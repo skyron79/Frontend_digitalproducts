@@ -62,6 +62,12 @@ export default defineComponent({
 
           boatModel = gltf.scene
           boatModel.rotation.y = Math.PI
+          boatModel.traverse((object) => {
+            if (object.isMesh) {
+              object.castShadow = true
+              object.receiveShadow = true
+            }
+          })
           loadedBoat = new THREE.Group()
           loadedBoat.position.set(0, 20, -10)
           loadedBoat.add(boatModel)

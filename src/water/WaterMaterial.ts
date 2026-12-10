@@ -15,6 +15,7 @@ import { buildCaustics } from './nodes/caustics';
 import { buildWaterNormal } from './nodes/normals';
 import { buildSpecular } from './nodes/specular';
 import { buildReflection } from './nodes/reflection';
+import { buildWake } from './nodes/wake';
 
 const loader = new THREE.TextureLoader();
 
@@ -61,6 +62,7 @@ export function buildWaterMaterial(ctx: WaterCtx) {
   mat.side = THREE.FrontSide;
 
   const waves = buildWaves(ctx);
+  const wake = buildWake(ctx);
   mat.positionNode = positionLocal.add(waves.offset);
 
   mat.colorNode = Fn(() => {
@@ -83,6 +85,7 @@ export function buildWaterMaterial(ctx: WaterCtx) {
     c = colorLayerAlpha(c, u.SL_Color, shore.mask);
     c = colorLayerAlpha(c, u.Wave_Top_Color, waves.height01);
     c = colorLayerAlpha(c, u.SurfFoam_Color, foam.mask);
+    c = colorLayerAlpha(c, vec4(0.55, 0.9, 1.0, 1.0), wake.mask);
 
     let a: any = base.a;
     a = layerAlpha(u.InterSec_Color, a, inter.mask, 0.0 as any);
