@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu'
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js'
 import BoatControls from './BoatControls.js'
 import BoatLoader from './BoatLoader.js'
+import BottleLoader from './BottleLoader.js'
 import CameraControls from './CameraControls.js'
 import { createOcean } from '../water/ocean.ts'
 
@@ -18,8 +19,11 @@ export default defineComponent({
       scene: shallowRef(null),
       camera: shallowRef(null),
       boat: shallowRef(null),
+      bottle: shallowRef(null),
+      sampleWaterSurface: shallowRef(null),
       disposed: shallowRef(false),
       updateBoat: shallowRef(null),
+      updateBottle: shallowRef(null),
       updateCamera: shallowRef(null),
       forwardSpeed: shallowRef(0),
       wakeCurvature: shallowRef(0),
@@ -110,6 +114,7 @@ export default defineComponent({
           ocean.dispose()
           ocean = undefined
         }
+        runtime.sampleWaterSurface.value = null
         if (sky) {
           scene.remove(sky)
           sky.geometry.dispose()
@@ -130,6 +135,7 @@ export default defineComponent({
         if (disposed) return
 
         ocean = createOcean(scene, camera, renderer)
+        runtime.sampleWaterSurface.value = ocean.sampleSurface
 
         handleResize = () => {
           camera.aspect = window.innerWidth / window.innerHeight
@@ -227,6 +233,7 @@ export default defineComponent({
             waterLightColor,
             THREE.MathUtils.lerp(1, 0.4, night),
           )
+          runtime.updateBottle.value?.(time / 1000)
           renderer.render(scene, camera)
           animationFrame = requestAnimationFrame(animate)
         }
@@ -243,8 +250,8 @@ export default defineComponent({
 
     onUnmounted(() => cleanup())
 
-    const handleBoatLoadError = (error) => {
-      console.error('Unable to load the boat model.', error)
+    const handleModelLoadError = (modelName, error) => {
+      console.error(`Unable to load the ${modelName} model.`, error)
       cleanup()
       errorMessage.value = 'De scène kon niet worden geladen. Controleer de browserconsole.'
     }
@@ -254,7 +261,14 @@ export default defineComponent({
         ref: canvasRef,
         'aria-label': 'Anime-oceaan. Bestuur de boot met ZQSD of pijltjestoetsen en de camera met de muis.',
       }),
-      h(BoatLoader, { runtime, onError: handleBoatLoadError }),
+      h(BoatLoader, {
+        runtime,
+        onError: (error) => handleModelLoadError('boat', error),
+      }),
+      h(BottleLoader, {
+        runtime,
+        onError: (error) => handleModelLoadError('bottle', error),
+      }),
       h(BoatControls, { runtime }),
       h(CameraControls, { runtime }),
       errorMessage.value

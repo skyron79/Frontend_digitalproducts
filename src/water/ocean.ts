@@ -4,6 +4,7 @@ import type { WaterCtx } from './nodes/types';
 import { buildWaterMaterial, createTextureRegistry } from './WaterMaterial';
 import { applyPreset } from './presets';
 import { createWaterUniforms } from './uniforms';
+import { updateWaveSurface } from './waveMotion';
 
 export interface Ocean {
   mesh: THREE.Mesh;
@@ -18,6 +19,13 @@ export interface Ocean {
     lightDirection: THREE.Vector3,
     lightColor: THREE.Color,
     lightIntensity: number,
+  ) => void;
+  sampleSurface: (
+    x: number,
+    z: number,
+    timeSeconds: number,
+    position: THREE.Vector3,
+    normal: THREE.Vector3,
   ) => void;
   dispose: () => void;
 }
@@ -118,6 +126,9 @@ export function createOcean(
       updateWaveStrength(timeSeconds);
       mesh.position.x = camera.position.x;
       mesh.position.z = camera.position.z;
+    },
+    sampleSurface: (x, z, timeSeconds, position, normal) => {
+      updateWaveSurface(uniforms, x, z, timeSeconds, position, normal);
     },
     dispose: () => {
       scene.remove(mesh);
