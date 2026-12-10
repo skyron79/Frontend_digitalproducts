@@ -2,22 +2,7 @@ import { defineComponent, onUnmounted, watch } from 'vue'
 import * as THREE from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { publicAsset } from '../assets.ts'
-
-function disposeModel(model) {
-  model.traverse((object) => {
-    if (!object.isMesh) return
-    object.geometry.dispose()
-    const materials = Array.isArray(object.material)
-      ? object.material
-      : [object.material]
-    for (const material of materials) {
-      for (const value of Object.values(material)) {
-        if (value?.isTexture) value.dispose()
-      }
-      material.dispose()
-    }
-  })
-}
+import { disposeModel } from './modelUtils.js'
 
 export default defineComponent({
   name: 'BoatLoader',
