@@ -33,7 +33,10 @@ export default defineComponent({
 
     const updateBoat = (delta, elapsed) => {
       const boat = runtime.boat.value
-      if (!boat) return
+      if (!boat) {
+        runtime.forwardSpeed.value = 0
+        return
+      }
 
       const forward = pressedKeys.has('z')
         || pressedKeys.has('w')
@@ -47,9 +50,14 @@ export default defineComponent({
       speed += throttle * 4 * delta
       if (throttle === 0) speed *= Math.exp(-0.7 * delta)
       speed = THREE.MathUtils.clamp(speed, -3, 8)
+      runtime.forwardSpeed.value = Math.max(speed, 0)
 
       const turningStrength = Math.min(Math.abs(speed) / 2, 1)
-      boat.rotation.y -= steering * 0.9 * turningStrength * Math.sign(speed) * delta
+      const yawRate = -steering * 0.9 * turningStrength * Math.sign(speed)
+      runtime.wakeCurvature.value = speed > 0
+        ? THREE.MathUtils.clamp(yawRate / speed, -0.15, 0.15)
+        : 0
+      boat.rotation.y += yawRate * delta
       boatForward.set(0, 0, -1).applyQuaternion(boat.quaternion)
       boat.position.addScaledVector(boatForward, speed * delta)
       boat.position.y = -0.45 + Math.sin(elapsed * 1.8) * 0.04
@@ -73,6 +81,8 @@ export default defineComponent({
       window.removeEventListener('keyup', handleKeyUp)
       window.removeEventListener('blur', clearPressedKeys)
       pressedKeys.clear()
+      runtime.forwardSpeed.value = 0
+      runtime.wakeCurvature.value = 0
       if (runtime.updateBoat.value === updateBoat) runtime.updateBoat.value = null
     })
 
