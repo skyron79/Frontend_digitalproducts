@@ -17,7 +17,6 @@ const selectedMessage = ref(null)
 const messageToDelete = ref(null)
 const deleting = ref(false)
 const updatingMessageId = ref(null)
-const username = ref('')
 
 const session = computed(() => getAdminSession())
 
@@ -285,7 +284,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <dialog class="modal" :open="Boolean(selectedMessage)">
+    <dialog @close="selectedMessage = null" @cancel.prevent="" class="modal" :open="Boolean(selectedMessage)">
       <div class="modal-box">
         <h3 class="text-lg font-bold">{{ selectedMessage?.username || 'Bericht' }}</h3>
         <p class="py-4 whitespace-pre-wrap">

@@ -49,14 +49,13 @@ export function startAdminSessionMonitor(onExpired) {
 
   async function checkSession() {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/admin`, {
+      const response = await fetch(`${API_BASE_URL}/api/v1/admin/session`, {
         credentials: 'include',
-        headers: getAdminHeaders({ Accept: 'application/json' }),
       })
 
       if (activeMonitorId !== monitorId) return
 
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 401) {
         clearAdminSession()
         onExpired()
         return
