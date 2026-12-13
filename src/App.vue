@@ -1,13 +1,19 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ThreeScene from './components/ThreeScene.js'
 import AdminLogin from './components/AdminLogin.vue'
 import AdminMessages from './components/AdminMessages.vue'
+import AdminAdmins from './components/AdminAdmins.vue'
+import {
+  startAdminSessionMonitor,
+  stopAdminSessionMonitor,
+} from './adminSession.js'
 
 const path = ref(window.location.pathname)
 
 const showAdminLogin = computed(() => path.value === '/admin-login')
 const showAdminMessages = computed(() => path.value === '/admin/messages')
+const showAdminAdmins = computed(() => path.value === '/admin/admins')
 
 function syncPath() {
   path.value = window.location.pathname
@@ -18,12 +24,28 @@ function navigate(route) {
   syncPath()
 }
 
+watch(
+  path,
+  (currentPath) => {
+    if (currentPath === '/admin/messages' || currentPath === '/admin/admins') {
+      startAdminSessionMonitor(() => navigate('/admin-login'))
+    } else {
+      stopAdminSessionMonitor()
+    }
+  },
+  { immediate: true },
+)
+
 onMounted(() => window.addEventListener('popstate', syncPath))
-onBeforeUnmount(() => window.removeEventListener('popstate', syncPath))
+onBeforeUnmount(() => {
+  window.removeEventListener('popstate', syncPath)
+  stopAdminSessionMonitor()
+})
 </script>
 
 <template>
   <AdminLogin v-if="showAdminLogin" @navigate="navigate" />
   <AdminMessages v-else-if="showAdminMessages" @navigate="navigate" />
+  <AdminAdmins v-else-if="showAdminAdmins" @navigate="navigate" />
   <ThreeScene v-else />
 </template>
