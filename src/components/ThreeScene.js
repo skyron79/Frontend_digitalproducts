@@ -14,6 +14,7 @@ export default defineComponent({
   setup() {
     const canvasRef = shallowRef(null)
     const errorMessage = shallowRef('')
+    const introVisible = shallowRef(true)
     const runtime = {
       canvas: canvasRef,
       scene: shallowRef(null),
@@ -35,9 +36,21 @@ export default defineComponent({
     let moon
     let cleanup = () => {}
 
+    const startScene = () => {
+      introVisible.value = false
+    }
+
+    const handleStartKeydown = (event) => {
+      if (!introVisible.value || event.code !== 'Space') return
+      event.preventDefault()
+      startScene()
+    }
+
     onMounted(() => {
       let disposed = false
       let handleResize = () => {}
+
+      window.addEventListener('keydown', handleStartKeydown)
 
       const scene = new THREE.Scene()
       const fog = new THREE.Fog(0x9bd8f3, 20, 150)
@@ -248,7 +261,10 @@ export default defineComponent({
       })
     })
 
-    onUnmounted(() => cleanup())
+    onUnmounted(() => {
+      window.removeEventListener('keydown', handleStartKeydown)
+      cleanup()
+    })
 
     const handleModelLoadError = (modelName, error) => {
       console.error(`Unable to load the ${modelName} model.`, error)
@@ -269,8 +285,34 @@ export default defineComponent({
         runtime,
         onError: (error) => handleModelLoadError('bottle', error),
       }),
-      h(BoatControls, { runtime }),
+      h(BoatControls, { runtime, enabled: !introVisible.value }),
       h(CameraControls, { runtime }),
+      introVisible.value
+        ? h('div', {
+          class: 'start-overlay',
+          role: 'region',
+          'aria-labelledby': 'start-title',
+        }, [
+          h('div', { class: 'start-card' }, [
+            h('h1', { id: 'start-title' }, 'Toss a bottle'),
+            h(
+              'p',
+              { class: 'start-description' },
+              'Iedereen heeft wel iets wat die vroeger graag had willen weten. Met deze website willen we die ervaringen en adviezen verzamelen en met elkaar delen. Zo kan je misschien iets leren uit het verhaal van iemand anders.',
+            ),
+            h(
+              'p',
+              { class: 'start-description' },
+              'Wat zou jij tegen je jongere zelf willen zeggen? Schrijf je advies op, stop die in een fles en gooi ze in de oceaan. Vaar daarna met je bootje rond en ontdek de boodschappen van anderen!',
+            ),
+            h(
+              'p',
+              { class: 'start-instructions' },
+              'Druk op spatie om te beginnen. Daarna bestuur je de boot met ZQSD of de pijltjestoetsen.',
+            ), 
+          ]),
+        ])
+        : null,
       errorMessage.value
         ? h('p', { class: 'scene-error', role: 'alert' }, errorMessage.value)
         : null,
