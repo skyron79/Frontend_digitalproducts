@@ -31,3 +31,40 @@ canvas {
   background: #e8f7ff;
   font: 500 1rem/1.5 system-ui, sans-serif;
 }
+
+.start-overlay {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 5vw, 3rem);
+  font-family: "Segoe UI", sans-serif;
+  font-weight: 300;
+}
+
+.start-card {
+  width: min(100%, 50rem);
+  padding: clamp(1.5rem, 5vw, 3rem);
+  border-radius: 22px;
+  background: rgba(2, 29, 53, 0.884);
+  box-shadow: 0 1.5rem 4rem rgb(0 13 27 / 35%);
+  color: #d2e9f7;
+  text-align: center;
+}
+
+.start-card h1 {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-family: "Dancing Script", cursive;
+}
+
+.start-description,
+.start-instructions {
+  margin: 0 auto 1em;
+  font-size: clamp(1rem, 2.5vw, 1.2rem);
+  line-height: 1.4;
+}
+
+.start-instructions {
+  color: #90beda;
+} 

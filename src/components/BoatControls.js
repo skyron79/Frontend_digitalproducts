@@ -8,6 +8,10 @@ export default defineComponent({
       type: Object,
       required: true,
     },
+    enabled: {
+      type: Boolean,
+      default: true,
+    },
   },
   setup(props) {
     const { runtime } = props
@@ -21,10 +25,9 @@ export default defineComponent({
 
     const handleKeyDown = (event) => {
       const key = event.key.toLowerCase()
-      if (controlKeys.has(key)) {
-        event.preventDefault()
-        pressedKeys.add(key)
-      }
+      if (!controlKeys.has(key)) return
+      event.preventDefault()
+      if (props.enabled) pressedKeys.add(key)
     }
     const handleKeyUp = (event) => {
       pressedKeys.delete(event.key.toLowerCase())
