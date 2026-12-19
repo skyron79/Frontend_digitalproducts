@@ -19,6 +19,7 @@ const deleteError = ref('')
 const notice = ref('')
 const session = computed(() => getAdminSession())
 const adminToDelete = ref(null)
+const confirmLogoutVisible = ref(false)
 
 function getMessage(result, fallback) {
   return result?.message || result?.error || fallback
@@ -37,7 +38,6 @@ async function loadAdmins() {
 
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/admin`, {
-      credentials: 'include',
       headers: getAdminHeaders({ Accept: 'application/json' }),
     })
     const result = await response.json().catch(() => null)
@@ -63,9 +63,8 @@ async function createAdmin() {
   notice.value = ''
 
   try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/admin`, {
+    const response = await fetch(`${API_BASE_URL}/api/v1/admin/signup/`, {
       method: 'POST',
-      credentials: 'include',
       headers: getAdminHeaders({
         'Accept': 'application/json',
         'Content-Type': 'application/json',
@@ -108,8 +107,8 @@ async function confirmDeleteAdmin() {
   const admin = adminToDelete.value
   if (!admin) return
 
-  const adminName = admin.name || admin.username
-  if (!adminName) {
+  const adminId = admin._id || admin.id
+  if (!adminId) {
     adminToDelete.value = null
     return
   }
@@ -118,10 +117,9 @@ async function confirmDeleteAdmin() {
   deleteError.value = ''
   try {
     const response = await fetch(
-      `${API_BASE_URL}/api/v1/admin/${encodeURIComponent(adminName)}`,
+      `${API_BASE_URL}/api/v1/admin/${encodeURIComponent(adminId)}/`,
       {
         method: 'DELETE',
-        credentials: 'include',
         headers: getAdminHeaders({ Accept: 'application/json' }),
       },
     )
@@ -131,7 +129,7 @@ async function confirmDeleteAdmin() {
       throw new Error(getMessage(result, 'Admin kon niet worden verwijderd.'))
     }
 
-    admins.value = admins.value.filter((item) => (item.name || item.username) !== adminName)
+    admins.value = admins.value.filter((item) => (item._id || item.id) !== adminId)
     adminToDelete.value = null
     notice.value = 'Admin succesvol verwijderd.'
   } catch (requestError) {
@@ -145,6 +143,16 @@ async function confirmDeleteAdmin() {
 }
 
 function logout() {
+  if (session.value?.rememberMe) {
+    confirmLogoutVisible.value = true
+    return
+  }
+
+  confirmLogout()
+}
+
+function confirmLogout() {
+  confirmLogoutVisible.value = false
   clearAdminSession()
   emit('navigate', '/admin-login')
 }
@@ -210,7 +218,7 @@ onMounted(() => {
               <h3 class="card-title text-lg">{{ admin.name || admin.username || 'Admin' }}</h3>
               <div class="card-actions justify-end">
                 <button
-                  v-if="admin.name || admin.username"
+                  v-if="admin._id || admin.id"
                   class="btn btn-error btn-sm"
                   type="button"
                   @click="requestDeleteAdmin(admin)"
@@ -274,6 +282,27 @@ onMounted(() => {
         aria-label="Dialoog sluiten"
         :disabled="deleting"
         @click="cancelDeleteAdmin"
+      ></button>
+    </dialog>
+
+    <dialog class="modal" :open="confirmLogoutVisible" aria-modal="true">
+      <div class="modal-box">
+        <h2 class="text-lg font-bold">Uitloggen?</h2>
+        <p class="py-4">Weet je zeker dat je wilt uitloggen? Je moet daarna opnieuw inloggen.</p>
+        <div class="modal-action">
+          <button class="btn" type="button" @click="confirmLogoutVisible = false">
+            Annuleren
+          </button>
+          <button class="btn btn-error" type="button" @click="confirmLogout">
+            Uitloggen
+          </button>
+        </div>
+      </div>
+      <button
+        class="modal-backdrop"
+        type="button"
+        aria-label="Uitloggen annuleren"
+        @click="confirmLogoutVisible = false"
       ></button>
     </dialog>
   </main>
