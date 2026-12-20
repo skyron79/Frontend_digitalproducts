@@ -21,17 +21,16 @@ async function login() {
   loading.value = true
 
   try {
-    const values = [
-      ['username', username.value],
-      ['password', password.value],
-    ]
-    const payload = Object.fromEntries(values)
+    const payload = {
+      username: username.value,
+      password: password.value,
+      rememberMe: rememberMe.value,
+    }
 
     const response = await fetch(
-      `${API_BASE_URL}/api/v1/admin/${encodeURIComponent(username.value)}`,
+      `${API_BASE_URL}/api/v1/auth/login`,
       {
         method: 'POST',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       },

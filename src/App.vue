@@ -5,8 +5,8 @@ import AdminLogin from './components/AdminLogin.vue'
 import AdminMessages from './components/AdminMessages.vue'
 import AdminAdmins from './components/AdminAdmins.vue'
 import {
-  startAdminSessionMonitor,
-  stopAdminSessionMonitor,
+  startAdminInactivityMonitor,
+  stopAdminInactivityMonitor,
 } from './adminSession.js'
 
 const path = ref(window.location.pathname)
@@ -28,9 +28,9 @@ watch(
   path,
   (currentPath) => {
     if (currentPath === '/admin/messages' || currentPath === '/admin/admins') {
-      startAdminSessionMonitor(() => navigate('/admin-login'))
+      startAdminInactivityMonitor(() => navigate('/admin-login'))
     } else {
-      stopAdminSessionMonitor()
+      stopAdminInactivityMonitor()
     }
   },
   { immediate: true },
@@ -39,7 +39,7 @@ watch(
 onMounted(() => window.addEventListener('popstate', syncPath))
 onBeforeUnmount(() => {
   window.removeEventListener('popstate', syncPath)
-  stopAdminSessionMonitor()
+  stopAdminInactivityMonitor()
 })
 </script>
 

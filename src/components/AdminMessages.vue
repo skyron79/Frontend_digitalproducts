@@ -17,6 +17,7 @@ const selectedMessage = ref(null)
 const messageToDelete = ref(null)
 const deleting = ref(false)
 const updatingMessageId = ref(null)
+const confirmLogoutVisible = ref(false)
 
 const session = computed(() => getAdminSession())
 
@@ -72,7 +73,6 @@ async function updateMessageStatus(message, status) {
       `${API_BASE_URL}/api/v1/messages/${encodeURIComponent(id)}`,
       {
         method: 'PUT',
-        credentials: 'include',
         headers: getAdminHeaders({
           Accept: 'application/json',
           'Content-Type': 'application/json',
@@ -129,7 +129,6 @@ async function confirmDeleteMessage() {
       `${API_BASE_URL}/api/v1/messages/${encodeURIComponent(id)}`,
       {
         method: 'DELETE',
-        credentials: 'include',
         headers: getAdminHeaders({ Accept: 'application/json' }),
       },
     )
@@ -153,6 +152,16 @@ async function confirmDeleteMessage() {
 }
 
 function logout() {
+  if (session.value?.rememberMe) {
+    confirmLogoutVisible.value = true
+    return
+  }
+
+  confirmLogout()
+}
+
+function confirmLogout() {
+  confirmLogoutVisible.value = false
   clearAdminSession()
   emit('navigate', '/admin-login')
 }
@@ -338,6 +347,27 @@ onMounted(() => {
         aria-label="Dialoog sluiten"
         :disabled="deleting"
         @click="cancelDeleteMessage"
+      ></button>
+    </dialog>
+
+    <dialog class="modal" :open="confirmLogoutVisible" aria-modal="true">
+      <div class="modal-box">
+        <h2 class="text-lg font-bold">Uitloggen?</h2>
+        <p class="py-4">Weet je zeker dat je wilt uitloggen? Je moet daarna opnieuw inloggen.</p>
+        <div class="modal-action">
+          <button class="btn" type="button" @click="confirmLogoutVisible = false">
+            Annuleren
+          </button>
+          <button class="btn btn-error" type="button" @click="confirmLogout">
+            Uitloggen
+          </button>
+        </div>
+      </div>
+      <button
+        class="modal-backdrop"
+        type="button"
+        aria-label="Uitloggen annuleren"
+        @click="confirmLogoutVisible = false"
       ></button>
     </dialog>
   </main>
