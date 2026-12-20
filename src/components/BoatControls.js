@@ -21,6 +21,8 @@ export default defineComponent({
       'arrowup', 'arrowdown', 'arrowleft', 'arrowright',
     ])
     const boatForward = new THREE.Vector3()
+    const collisionDirection = new THREE.Vector3()
+    let bottleCollisionArmed = true
     let speed = 0
 
     const handleKeyDown = (event) => {
@@ -70,6 +72,44 @@ export default defineComponent({
         4,
         delta,
       )
+
+      const bottle = runtime.bottle.value
+      const repositionBottle = runtime.repositionBottle.value
+      if (!bottle || !repositionBottle) {
+        bottleCollisionArmed = true
+        return
+      }
+
+      const dx = bottle.position.x - boat.position.x
+      const dz = bottle.position.z - boat.position.z
+      const distanceSquared = dx * dx + dz * dz
+      const collisionDistance = (boat.userData.collisionRadius ?? 1.5)
+        + (bottle.userData.collisionRadius ?? 0.25)
+
+      if (!bottleCollisionArmed) {
+        if (distanceSquared > (collisionDistance + 1.5) ** 2) {
+          bottleCollisionArmed = true
+        }
+        return
+      }
+
+      if (Math.abs(speed) < 0.25 || distanceSquared > collisionDistance ** 2) return
+
+      collisionDirection.set(dx, 0, dz)
+      if (collisionDirection.lengthSq() < 1e-6) {
+        collisionDirection.set(0, 0, -1).applyQuaternion(boat.quaternion).setY(0).normalize()
+        if (speed < 0) collisionDirection.negate()
+      } else {
+        collisionDirection.normalize()
+      }
+
+      const pushDistance = collisionDistance + 0.5 + Math.abs(speed) * 0.6
+      repositionBottle(
+        boat.position.x + collisionDirection.x * pushDistance,
+        boat.position.z + collisionDirection.z * pushDistance,
+        Math.abs(speed),
+      )
+      bottleCollisionArmed = false
     }
 
     onMounted(() => {
@@ -86,6 +126,7 @@ export default defineComponent({
       pressedKeys.clear()
       runtime.forwardSpeed.value = 0
       runtime.wakeCurvature.value = 0
+      bottleCollisionArmed = true
       if (runtime.updateBoat.value === updateBoat) runtime.updateBoat.value = null
     })
 

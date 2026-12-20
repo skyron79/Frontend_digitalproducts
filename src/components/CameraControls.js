@@ -27,6 +27,7 @@ export default defineComponent({
         const controls = new OrbitControls(camera, canvas)
         controls.enableDamping = true
         controls.enablePan = false
+        controls.maxPolarAngle = THREE.MathUtils.degToRad(89)
         controls.target.copy(boat.position).add(new THREE.Vector3(0, 1, 0))
         camera.position.copy(boat.position).add(cameraOffset)
         controls.update()

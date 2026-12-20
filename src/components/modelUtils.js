@@ -1,3 +1,5 @@
+import * as THREE from 'three/webgpu'
+
 export function disposeModel(model) {
   model.traverse((object) => {
     if (!object.isMesh) return
@@ -12,4 +14,17 @@ export function disposeModel(model) {
       material.dispose()
     }
   })
+}
+
+export function getHorizontalCollisionRadius(object) {
+  const bounds = new THREE.Box3().setFromObject(object)
+  const maxX = Math.max(
+    Math.abs(bounds.min.x - object.position.x),
+    Math.abs(bounds.max.x - object.position.x),
+  )
+  const maxZ = Math.max(
+    Math.abs(bounds.min.z - object.position.z),
+    Math.abs(bounds.max.z - object.position.z),
+  )
+  return Math.hypot(maxX, maxZ)
 }

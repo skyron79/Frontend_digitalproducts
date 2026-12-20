@@ -1,13 +1,23 @@
 import { defineComponent, h, onMounted, onUnmounted, shallowRef } from 'vue'
 import * as THREE from 'three/webgpu'
-import { SkyMesh } from 'three/addons/objects/SkyMesh.js'
+import { texture, uniform, uv } from 'three/tsl'
 import BoatControls from './BoatControls.js'
 import BoatLoader from './BoatLoader.js'
 import BottleLoader from './BottleLoader.js'
 import CameraControls from './CameraControls.js'
 import { createOcean } from '../water/ocean.ts'
+import morningSkyboxUrl from '../assets/skyboxes/skybox-morning.png'
+import daySkyboxUrl from '../assets/skyboxes/skybox-day.png'
+import nightSkyboxUrl from '../assets/skyboxes/skybox-night.png'
 
 const DAY_CYCLE_SECONDS = 300
+const MAX_PIXEL_RATIO = 1.5
+const LOW_PIXEL_RATIO = 0.75
+const LOW_FPS_THRESHOLD = 45
+const RECOVERY_FPS_THRESHOLD = 55
+const LOW_FOR_SECONDS = 3
+const RECOVERY_FOR_SECONDS = 5
+const NEARBY_DISTANCE = 120
 
 export default defineComponent({
   name: 'ThreeScene',
@@ -21,6 +31,7 @@ export default defineComponent({
       camera: shallowRef(null),
       boat: shallowRef(null),
       bottle: shallowRef(null),
+      repositionBottle: shallowRef(null),
       sampleWaterSurface: shallowRef(null),
       disposed: shallowRef(false),
       updateBoat: shallowRef(null),
@@ -33,6 +44,7 @@ export default defineComponent({
     let animationFrame
     let ocean
     let sky
+    let skyboxTextures = []
     let moon
     let cleanup = () => {}
 
@@ -55,12 +67,6 @@ export default defineComponent({
       const scene = new THREE.Scene()
       const fog = new THREE.Fog(0x9bd8f3, 20, 150)
       scene.fog = fog
-
-      sky = new SkyMesh()
-      sky.scale.setScalar(10000)
-      sky.cloudCoverage.value = 0.4
-      sky.cloudDensity.value = 0.4
-      scene.add(sky)
 
       const hemisphere = new THREE.HemisphereLight(0xbdeeff, 0x0b2540, 1.3)
       scene.add(hemisphere)
@@ -114,8 +120,74 @@ export default defineComponent({
       renderer.shadowMap.enabled = true
       renderer.toneMapping = THREE.ACESFilmicToneMapping
       renderer.toneMappingExposure = 0.8
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+      let pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+      renderer.setPixelRatio(pixelRatio)
       renderer.setSize(window.innerWidth, window.innerHeight)
+      let lowQuality = false
+      let lowQualitySeconds = 0
+      let recoverySeconds = 0
+      let fpsMeasurementSeconds = 0
+      let fpsFrameCount = 0
+      let currentFps = 60
+      const cullingFrustum = new THREE.Frustum()
+      const cullingMatrix = new THREE.Matrix4()
+      const cullingBox = new THREE.Box3()
+      const cullingSphere = new THREE.Sphere()
+
+      const applyQuality = (quality) => {
+        if (quality === lowQuality) return
+        lowQuality = quality
+        pixelRatio = lowQuality
+          ? LOW_PIXEL_RATIO
+          : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+        renderer.setPixelRatio(pixelRatio)
+        sun.shadow.mapSize.setScalar(lowQuality ? 512 : 1024)
+        if (sun.shadow.map) {
+          sun.shadow.map.dispose()
+          sun.shadow.map = null
+        }
+      }
+
+      const updateAdaptiveQuality = (delta) => {
+        fpsMeasurementSeconds += delta
+        fpsFrameCount += 1
+        if (fpsMeasurementSeconds < 1) return
+
+        currentFps = fpsFrameCount / fpsMeasurementSeconds
+        fpsFrameCount = 0
+        fpsMeasurementSeconds = 0
+
+        if (currentFps < LOW_FPS_THRESHOLD) {
+          lowQualitySeconds += 1
+          recoverySeconds = 0
+        } else if (currentFps > RECOVERY_FPS_THRESHOLD) {
+          recoverySeconds += 1
+          lowQualitySeconds = 0
+        } else {
+          lowQualitySeconds = 0
+          recoverySeconds = 0
+        }
+
+        if (!lowQuality && lowQualitySeconds >= LOW_FOR_SECONDS) {
+          applyQuality(true)
+        } else if (lowQuality && recoverySeconds >= RECOVERY_FOR_SECONDS) {
+          applyQuality(false)
+        }
+      }
+
+      const updateNearbyCulling = () => {
+        cullingMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+        cullingFrustum.setFromProjectionMatrix(cullingMatrix)
+
+        for (const object of [runtime.boat.value, runtime.bottle.value]) {
+          if (!object) continue
+          const distance = object.position.distanceTo(camera.position)
+          cullingBox.setFromObject(object)
+          cullingBox.getBoundingSphere(cullingSphere)
+          object.visible = distance <= NEARBY_DISTANCE
+            && cullingFrustum.intersectsSphere(cullingSphere)
+        }
+      }
 
       cleanup = () => {
         if (disposed) return
@@ -134,6 +206,8 @@ export default defineComponent({
           sky.material.dispose()
           sky = undefined
         }
+        for (const skyboxTexture of skyboxTextures) skyboxTexture.dispose()
+        skyboxTextures = []
         if (moon) {
           scene.remove(moon)
           moon.geometry.dispose()
@@ -147,13 +221,53 @@ export default defineComponent({
         await renderer.init()
         if (disposed) return
 
+        const skyboxLoader = new THREE.TextureLoader()
+        const loadedSkyboxes = await Promise.all([
+          skyboxLoader.loadAsync(morningSkyboxUrl),
+          skyboxLoader.loadAsync(daySkyboxUrl),
+          skyboxLoader.loadAsync(nightSkyboxUrl),
+        ])
+        if (disposed) {
+          for (const skyboxTexture of loadedSkyboxes) skyboxTexture.dispose()
+          return
+        }
+
+        skyboxTextures = loadedSkyboxes
+        for (const skyboxTexture of skyboxTextures) {
+          skyboxTexture.colorSpace = THREE.SRGBColorSpace
+        }
+
+        const morningWeight = uniform(1)
+        const dayWeight = uniform(0)
+        const nightWeight = uniform(0)
+        const skyMaterial = new THREE.MeshBasicNodeMaterial()
+        skyMaterial.colorNode = texture(skyboxTextures[0], uv()).rgb.mul(morningWeight)
+          .add(texture(skyboxTextures[1], uv()).rgb.mul(dayWeight))
+          .add(texture(skyboxTextures[2], uv()).rgb.mul(nightWeight))
+        skyMaterial.side = THREE.BackSide
+        skyMaterial.depthWrite = false
+        skyMaterial.depthTest = false
+        skyMaterial.fog = false
+        skyMaterial.toneMapped = false
+
+        sky = new THREE.Mesh(
+          new THREE.SphereGeometry(900, 48, 32),
+          skyMaterial,
+        )
+        sky.frustumCulled = false
+        sky.renderOrder = -1
+        scene.add(sky)
+
         ocean = createOcean(scene, camera, renderer)
         runtime.sampleWaterSurface.value = ocean.sampleSurface
 
         handleResize = () => {
           camera.aspect = window.innerWidth / window.innerHeight
           camera.updateProjectionMatrix()
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+          pixelRatio = lowQuality
+            ? LOW_PIXEL_RATIO
+            : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+          renderer.setPixelRatio(pixelRatio)
           renderer.setSize(window.innerWidth, window.innerHeight)
         }
         window.addEventListener('resize', handleResize)
@@ -171,10 +285,40 @@ export default defineComponent({
         const animate = (time) => {
           const delta = Math.min(clock.getDelta(), 0.05)
           elapsed += delta
+          updateAdaptiveQuality(delta)
 
           const cycleAngle = (elapsed / DAY_CYCLE_SECONDS) * Math.PI * 2
+          const cyclePhase = (elapsed % DAY_CYCLE_SECONDS) / DAY_CYCLE_SECONDS
+          let morningBlend = 0
+          let dayBlend = 0
+          let nightBlend = 0
+
+          if (cyclePhase < 0.08) {
+            morningBlend = 1
+          } else if (cyclePhase < 0.2) {
+            const blend = THREE.MathUtils.smoothstep(cyclePhase, 0.08, 0.2)
+            morningBlend = 1 - blend
+            dayBlend = blend
+          } else if (cyclePhase < 0.45) {
+            dayBlend = 1
+          } else if (cyclePhase < 0.58) {
+            const blend = THREE.MathUtils.smoothstep(cyclePhase, 0.45, 0.58)
+            dayBlend = 1 - blend
+            nightBlend = blend
+          } else if (cyclePhase < 0.88) {
+            nightBlend = 1
+          } else {
+            const blend = THREE.MathUtils.smoothstep(cyclePhase, 0.88, 0.98)
+            nightBlend = 1 - blend
+            morningBlend = blend
+          }
+
+          morningWeight.value = morningBlend
+          dayWeight.value = dayBlend
+          nightWeight.value = nightBlend
+          sky.position.copy(camera.position)
+
           sunDirection.set(Math.cos(cycleAngle), Math.sin(cycleAngle), 0.2).normalize()
-          sky.sunPosition.value.copy(sunDirection)
           sun.position.copy(sunDirection).multiplyScalar(100)
           moonDirection.copy(sunDirection).negate()
           moonLight.position.copy(moonDirection).multiplyScalar(100)
@@ -247,6 +391,8 @@ export default defineComponent({
             THREE.MathUtils.lerp(1, 0.4, night),
           )
           runtime.updateBottle.value?.(time / 1000)
+          camera.updateMatrixWorld()
+          updateNearbyCulling()
           renderer.render(scene, camera)
           animationFrame = requestAnimationFrame(animate)
         }
