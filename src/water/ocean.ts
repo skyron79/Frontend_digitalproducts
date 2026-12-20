@@ -51,8 +51,8 @@ export function createOcean(
   uniforms.ENABLEWAVE.value = 1;
   uniforms.Wave1_Length.value = 2;
   uniforms.Wave2_Length.value = 2;
-  const wave1Height = 0.03;
-  const wave2Height = 0.0175;
+  const wave1Height = 0.08;
+  const wave2Height = 0.05;
   const lightDirection = uniform(new THREE.Vector3(0.45, 0.8, 0.4));
   const lightColor = uniform(new THREE.Color(0xffffff));
   const lightIntensity = uniform(1);
@@ -60,35 +60,67 @@ export function createOcean(
   const wakeDirection = uniform(new THREE.Vector2(0, 1));
   const wakeStrength = uniform(0);
   const wakeCurvature = uniform(0);
-  const randomWaveStrength = () => 0.65 + Math.random() * 0.95;
-  const randomTransitionDuration = () => 8 + Math.random() * 8;
-  let waveStrength = 1;
-  let startWaveStrength = waveStrength;
-  let targetWaveStrength = randomWaveStrength();
+  const waveStates = [
+    { name: 'small', wave1Strength: 0.55, wave2Strength: 0.5 },
+  ] as const;
+  const randomTransitionDuration = () => 4 + Math.random() * 5;
+  const randomHoldDuration = () => 10 + Math.random() * 12;
+  let currentStateIndex = Math.min(1, waveStates.length - 1);
+  let startWaveStrength = 1;
+  let targetWaveStrength = 1;
+  let startWave2Strength = 1;
+  let targetWave2Strength = 1;
   let waveInitialized = false;
   let transitionStart = 0;
   let transitionDuration = randomTransitionDuration();
   let transitionEnd = 0;
+  let stateEnd = randomHoldDuration();
 
   const updateWaveStrength = (timeSeconds: number) => {
     if (!waveInitialized) {
       transitionStart = timeSeconds;
       transitionEnd = transitionStart + transitionDuration;
+      if (waveStates.length === 1) {
+        const state = waveStates[0];
+        currentStateIndex = 0;
+        startWaveStrength = uniforms.Wave1_Height.value / wave1Height;
+        startWave2Strength = uniforms.Wave2_Height.value / wave2Height;
+        targetWaveStrength = state.wave1Strength;
+        targetWave2Strength = state.wave2Strength;
+        stateEnd = Number.POSITIVE_INFINITY;
+      }
       waveInitialized = true;
-    } else if (timeSeconds >= transitionEnd) {
-      startWaveStrength = waveStrength;
+    } else if (waveStates.length > 1 && timeSeconds >= stateEnd) {
+      const possibleStates = waveStates
+        .map((_, index) => index)
+        .filter((index) => index !== currentStateIndex);
+      currentStateIndex = possibleStates[
+        Math.floor(Math.random() * possibleStates.length)
+      ];
+      const state = waveStates[currentStateIndex];
+
+      startWaveStrength = uniforms.Wave1_Height.value / wave1Height;
+      startWave2Strength = uniforms.Wave2_Height.value / wave2Height;
+      targetWaveStrength = state.wave1Strength;
+      targetWave2Strength = state.wave2Strength;
       transitionStart = timeSeconds;
-      targetWaveStrength = randomWaveStrength();
       transitionDuration = randomTransitionDuration();
       transitionEnd = transitionStart + transitionDuration;
+      stateEnd = transitionEnd + randomHoldDuration();
     }
 
-    const progress = Math.min((timeSeconds - transitionStart) / transitionDuration, 1);
+    const progress = THREE.MathUtils.clamp(
+      (timeSeconds - transitionStart) / transitionDuration,
+      0,
+      1,
+    );
     const easedProgress = progress * progress * (3 - 2 * progress);
-    waveStrength = startWaveStrength
+    const wave1Strength = startWaveStrength
       + (targetWaveStrength - startWaveStrength) * easedProgress;
-    uniforms.Wave1_Height.value = wave1Height * waveStrength;
-    uniforms.Wave2_Height.value = wave2Height * waveStrength;
+    const wave2Strength = startWave2Strength
+      + (targetWave2Strength - startWave2Strength) * easedProgress;
+    uniforms.Wave1_Height.value = wave1Height * wave1Strength;
+    uniforms.Wave2_Height.value = wave2Height * wave2Strength;
   };
 
   const context: WaterCtx = {

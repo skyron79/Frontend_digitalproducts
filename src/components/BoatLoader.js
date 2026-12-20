@@ -2,7 +2,7 @@ import { defineComponent, onUnmounted, watch } from 'vue'
 import * as THREE from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { publicAsset } from '../assets.ts'
-import { disposeModel } from './modelUtils.js'
+import { disposeModel, getHorizontalCollisionRadius } from './modelUtils.js'
 
 export default defineComponent({
   name: 'BoatLoader',
@@ -56,6 +56,7 @@ export default defineComponent({
           loadedBoat = new THREE.Group()
           loadedBoat.position.set(0, 20, -10)
           loadedBoat.add(boatModel)
+          loadedBoat.userData.collisionRadius = getHorizontalCollisionRadius(loadedBoat) * 0.85
           scene.add(loadedBoat)
           runtime.boat.value = loadedBoat
         } catch (error) {
