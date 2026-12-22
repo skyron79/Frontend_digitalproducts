@@ -25,11 +25,27 @@ canvas {
 
 .scene-error {
   position: absolute;
-  inset: 1rem 1rem auto;
-  padding: 1rem;
+  inset: 1em 1em auto;
+  padding: 1em;
   color: #17364b;
   background: #e8f7ff;
-  font: 500 1rem/1.5 system-ui, sans-serif;
+  font: 500 1em/1.5 system-ui, sans-serif;
+}
+
+.scene-controls-hint {
+  position: absolute;
+  z-index: 1;
+  bottom: 1.5em;
+  left: 1.5em;
+  max-width: calc(100% - 3em);
+  margin: 0;
+  padding: 0.75em 1em;
+  border-radius: 0.6em;
+  background: rgb(255 255 255 / 82%);
+  box-shadow: 0 0.2em 0.75em rgb(0 13 27 / 30%);
+  color: #082b43;
+  font: 600 1em/1.4 "Segoe UI", sans-serif;
+  pointer-events: none;
 }
 
 .start-overlay {
@@ -38,33 +54,160 @@ canvas {
   inset: 0;
   display: grid;
   place-items: center;
-  padding: clamp(1rem, 5vw, 3rem);
+  padding: 2em;
+  background: rgba(0, 13, 27, 0.45);
   font-family: "Segoe UI", sans-serif;
   font-weight: 300;
 }
 
+.overlay-branding {
+  position: absolute;
+  right: 2em;
+  bottom: 1.5em;
+  left: 2em;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1em;
+  pointer-events: none;
+}
+
+.overlay-branding img {
+  display: block;
+  width: 4em;
+  max-width: 20vw;
+  height: auto;
+}
+
+.overlay-branding p {
+  margin: 0;
+  color: #f1f8fc;
+  font-size: 1em;
+  font-weight: 600;
+  text-align: right;
+  text-shadow: 0 1px 3px rgb(0 13 27 / 85%);
+}
+
 .start-card {
-  width: min(100%, 50rem);
-  padding: clamp(1.5rem, 5vw, 3rem);
+  width: min(100%, 50em);
+  padding: 2.25em;
   border-radius: 22px;
   background: rgba(2, 29, 53, 0.884);
-  box-shadow: 0 1.5rem 4rem rgb(0 13 27 / 35%);
+  box-shadow: 0 1.5em 4em rgb(0 13 27 / 35%);
   color: #d2e9f7;
   text-align: center;
 }
 
-.start-card h1 {
-  font-size: clamp(2rem, 6vw, 3.5rem);
+.start-logo-heading {
+  margin: 0 auto 1em;
+}
+
+.start-logo {
+  display: block;
+  width: 65%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.choice-content {
+  width: min(100%, 56em);
+  text-align: center;
+}
+
+.choice-title {
+  color: #d2e9f7;
+  font-size: 3em;
   font-family: "Dancing Script", cursive;
 }
 
-.start-description,
-.start-instructions {
-  margin: 0 auto 1em;
-  font-size: clamp(1rem, 2.5vw, 1.2rem);
+.choice-description {
+  margin: 0 auto 1.5em;
+  color: #d2e9f7;;
+  font-size: 1.1em;
   line-height: 1.4;
 }
 
-.start-instructions {
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5em;
+  width: min(100%, 56em);
+}
+
+.choice-card {
+  padding: 2.25em;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(2, 29, 53, 0.884);
+  box-shadow: 0 1.5em 4em rgb(0 13 27 / 35%);
+  color: #d2e9f7;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.choice-card-image {
+  display: block; 
+  max-width: 100%;
+  height: 6em;
+  margin: 0 auto 1em;
+  object-fit: contain;
+}
+
+.choice-card:hover {
+  transform: translateY(-3px);
+  background: rgba(4, 43, 74, 0.94);
+}
+
+.choice-card:focus-visible {
+  outline: 3px solid #90beda;
+  outline-offset: 4px;
+}
+
+.choice-card h1 {
+  margin: 0 0 0.5em;
+  font-size: 2.75em;
+  font-family: "Dancing Script", cursive;
+}
+
+.choice-card p {
+  margin: 0;
+  font-size: 1.1em;
+  line-height: 1.4;
+}
+
+.choice-notice {
+  grid-column: 1 / -1;
+  margin: 0;
   color: #90beda;
-} 
+  font-size: 1.1em;
+  text-align: center;
+}
+
+.start-description {
+  margin: 0 auto 1em;
+  font-size: 1.1em;
+  line-height: 1.4;
+}
+
+.start-button {
+  margin-top: 0.5em;
+  padding: 0.7em 1.6em;
+  border: 0;
+  border-radius: 999px;
+  background: #90beda;
+  color: #082b43;
+  font: 600 1.1em/1.2 "Segoe UI", sans-serif;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.start-button:hover {
+  transform: translateY(-2px);
+  background: #b1d9ef;
+}
+
+.start-button:focus-visible {
+  outline: 3px solid #d2e9f7;
+  outline-offset: 3px;
+}
