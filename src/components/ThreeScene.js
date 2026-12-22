@@ -15,6 +15,7 @@ import featherWhiteUrl from '../assets/Feather_White.png'
 import boatWhiteUrl from '../assets/Boat_White.png'
 import startLogoUrl from '../assets/Toss a bottle _logo.png'
 import ketnetLogoUrl from '../assets/Ketnet_logo.png'
+import paperUrl from '../assets/Paper.png'
 
 const DAY_CYCLE_SECONDS = 300
 const MAX_PIXEL_RATIO = 1.5
@@ -34,8 +35,10 @@ export default defineComponent({
     const choiceVisible = shallowRef(false)
     const adviceVisible = shallowRef(false)
     const adviceNotice = shallowRef('')
+    const nearbyAdvice = shallowRef(null)
     const approvedMessages = shallowRef([])
     const selectedAdvice = shallowRef(null)
+    const adviceReading = shallowRef(false)
     const oceanMessageError = shallowRef('')
     const runtime = {
       canvas: canvasRef,
@@ -45,7 +48,9 @@ export default defineComponent({
       bottles: shallowRef([]),
       repositionBottle: shallowRef(null),
       onBottleRead: shallowRef((message) => {
-        selectedAdvice.value = message
+        if (!nearbyAdvice.value && !selectedAdvice.value) {
+          nearbyAdvice.value = message
+        }
       }),
       sampleWaterSurface: shallowRef(null),
       disposed: shallowRef(false),
@@ -127,6 +132,21 @@ export default defineComponent({
     const returnToChoices = () => {
       adviceVisible.value = false
       choiceVisible.value = true
+    }
+
+    const openNearbyAdvice = () => {
+      selectedAdvice.value = nearbyAdvice.value
+      nearbyAdvice.value = null
+      adviceReading.value = false
+    }
+
+    const closeNearbyAdvice = () => {
+      nearbyAdvice.value = null
+    }
+
+    const closeSelectedAdvice = () => {
+      selectedAdvice.value = null
+      adviceReading.value = false
     }
 
     const handleChoiceKeydown = (event, activate) => {
@@ -529,6 +549,7 @@ export default defineComponent({
         enabled: !introVisible.value
           && !choiceVisible.value
           && !adviceVisible.value
+          && !nearbyAdvice.value
           && !selectedAdvice.value,
       }),
       h(CameraControls, { runtime }),
@@ -577,7 +598,7 @@ export default defineComponent({
             h('p', {
               id: 'choice-description',
               class: 'choice-description',
-            }, 'Stuur een boodschap de zee op of ontdek wat anderen hebben achtergelaten.'),
+            }, 'Stuur een boodschap de oceaan in of ontdek wat anderen hebben achtergelaten.'),
             h('div', { class: 'choice-grid' }, [
               h('div', {
                 class: 'choice-card',
@@ -588,7 +609,7 @@ export default defineComponent({
               }, [
                 h('img', { class: 'choice-card-image', src: featherWhiteUrl, alt: '' }),
                 h('h1', 'Advies schrijven'),
-                h('p', 'Heb je zelf advies of levensles om te delen? Schrijf een boodschap, stop die in een fles en stuur ze de zee op, zodat iemand anders ze kan vinden.'),
+                h('p', 'Heb je zelf advies of levensles om te delen? Schrijf een boodschap, stop die in een fles en stuur ze de oceaan in, zodat iemand anders ze kan vinden.'),
               ]),
               h('div', {
                 class: 'choice-card',
@@ -616,25 +637,86 @@ export default defineComponent({
         ? h(
           'p',
           { class: 'scene-controls-hint' },
-          'Bestuur met ZQSD of de pijltjestoetsen. Vaar dicht langs een fles om te lezen.',
+          'Bestuur met ZQSD of de pijltjestoetsen. Vaar dicht langs een fles om ze te openen.',
         )
+        : null,
+      nearbyAdvice.value
+        ? h('div', {
+          class: 'bottle-open-overlay',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'bottle-open-title',
+        }, [
+          h('article', { class: 'bottle-open-card' }, [
+            h('button', {
+              class: 'advice-back',
+              type: 'button',
+              onClick: closeNearbyAdvice,
+            }, [
+              h('span', { 'aria-hidden': 'true' }, '←'),
+              'Terug',
+            ]),
+            h('h2', { id: 'bottle-open-title' }, 'Je hebt een flesje gevonden'),
+            h('div', { class: 'bottle-message-actions' }, [
+              h('button', {
+                class: 'start-button',
+                type: 'button',
+                onClick: openNearbyAdvice,
+              }, 'Openen'),
+            ]),
+          ]),
+        ])
         : null,
       selectedAdvice.value
         ? h('div', {
-          class: 'bottle-message-overlay',
+          class: 'bottle-paper-overlay',
           role: 'dialog',
           'aria-modal': 'true',
-          'aria-labelledby': 'bottle-message-title',
+          'aria-label': 'Boodschap op papier',
         }, [
-          h('article', { class: 'bottle-message-card' }, [
-            h('p', { class: 'bottle-message-kicker' }, 'Een boodschap uit de oceaan'),
-            h('h2', { id: 'bottle-message-title' }, selectedAdvice.value.username),
-            h('p', { class: 'bottle-message-text' }, selectedAdvice.value.text),
-            h('button', {
-              class: 'start-button',
-              type: 'button',
-              onClick: () => { selectedAdvice.value = null },
-            }, 'Verder varen'),
+          h('article', { class: 'bottle-paper-card' }, [
+            h('div', {
+              class: 'bottle-paper',
+              'aria-label': 'De boodschap op papier',
+            }, [
+              h('img', { src: paperUrl, alt: '', class: 'bottle-paper-image' }),
+              !adviceReading.value
+                ? h('div', { class: 'bottle-paper-actions' }, [
+                  h('button', {
+                    class: 'bottle-paper-action',
+                    type: 'button',
+                    onClick: () => { adviceReading.value = true },
+                  }, 'Lezen'),
+                  h('button', {
+                    class: 'bottle-paper-action',
+                    type: 'button',
+                    onClick: closeSelectedAdvice,
+                  }, 'Sluiten'),
+                ])
+                : null,
+              h('div', { class: 'bottle-paper-content' }, [
+                h('p', { class: 'bottle-paper-name' }, selectedAdvice.value.username),
+                h('p', { class: 'bottle-paper-text' }, selectedAdvice.value.text),
+              ]),
+              adviceReading.value
+                ? h('div', {
+                  class: 'bottle-reading-overlay',
+                  role: 'group',
+                  'aria-label': 'Boodschap in leesmodus',
+                }, [
+                  h('button', {
+                    class: 'advice-back',
+                    type: 'button',
+                    onClick: () => { adviceReading.value = false },
+                  }, [
+                    h('span', { 'aria-hidden': 'true' }, '←'),
+                    'Terug',
+                  ]),
+                  h('h3', { class: 'bottle-reading-title' }, selectedAdvice.value.username),
+                  h('p', { class: 'bottle-reading-text' }, selectedAdvice.value.text),
+                ])
+                : null,
+            ]),
           ]),
         ])
         : null,
