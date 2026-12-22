@@ -9,6 +9,10 @@ import { createOcean } from '../water/ocean.ts'
 import morningSkyboxUrl from '../assets/skyboxes/skybox-morning.png'
 import daySkyboxUrl from '../assets/skyboxes/skybox-day.png'
 import nightSkyboxUrl from '../assets/skyboxes/skybox-night.png'
+import featherWhiteUrl from '../assets/Feather_White.png'
+import boatWhiteUrl from '../assets/Boat_White.png'
+import startLogoUrl from '../assets/Toss a bottle _logo.png'
+import ketnetLogoUrl from '../assets/Ketnet_logo.png'
 
 const DAY_CYCLE_SECONDS = 300
 const MAX_PIXEL_RATIO = 1.5
@@ -25,6 +29,8 @@ export default defineComponent({
     const canvasRef = shallowRef(null)
     const errorMessage = shallowRef('')
     const introVisible = shallowRef(true)
+    const choiceVisible = shallowRef(false)
+    const adviceNotice = shallowRef('')
     const runtime = {
       canvas: canvasRef,
       scene: shallowRef(null),
@@ -50,7 +56,27 @@ export default defineComponent({
 
     const startScene = () => {
       introVisible.value = false
+      choiceVisible.value = true
     }
+
+    const startSailing = () => {
+      choiceVisible.value = false
+    }
+
+    const showAdviceNotice = () => {
+      adviceNotice.value = 'Het adviesformulier is binnenkort beschikbaar.'
+    }
+
+    const handleChoiceKeydown = (event, activate) => {
+      if (event.key !== 'Enter' && event.code !== 'Space') return
+      event.preventDefault()
+      activate()
+    }
+
+    const renderOverlayBranding = () => h('footer', { class: 'overlay-branding' }, [
+      h('img', { src: ketnetLogoUrl, alt: 'Ketnet' }),
+      h('p', 'Tyron Zinga | Inne De Baerdemaeker'),
+    ])
 
     const handleStartKeydown = (event) => {
       if (!introVisible.value || event.code !== 'Space') return
@@ -431,7 +457,10 @@ export default defineComponent({
         runtime,
         onError: (error) => handleModelLoadError('bottle', error),
       }),
-      h(BoatControls, { runtime, enabled: !introVisible.value }),
+      h(BoatControls, {
+        runtime,
+        enabled: !introVisible.value && !choiceVisible.value,
+      }),
       h(CameraControls, { runtime }),
       introVisible.value
         ? h('div', {
@@ -440,7 +469,13 @@ export default defineComponent({
           'aria-labelledby': 'start-title',
         }, [
           h('div', { class: 'start-card' }, [
-            h('h1', { id: 'start-title' }, 'Toss a bottle'),
+            h('h1', { id: 'start-title', class: 'start-logo-heading' }, [
+              h('img', {
+                class: 'start-logo',
+                src: startLogoUrl,
+                alt: 'Toss a bottle',
+              }),
+            ]),
             h(
               'p',
               { class: 'start-description' },
@@ -451,13 +486,69 @@ export default defineComponent({
               { class: 'start-description' },
               'Wat zou jij tegen je jongere zelf willen zeggen? Schrijf je advies op, stop die in een fles en gooi ze in de oceaan. Vaar daarna met je bootje rond en ontdek de boodschappen van anderen!',
             ),
-            h(
-              'p',
-              { class: 'start-instructions' },
-              'Druk op spatie om te beginnen. Daarna bestuur je de boot met ZQSD of de pijltjestoetsen.',
-            ), 
+            h('button', {
+              class: 'start-button',
+              type: 'button',
+              onClick: startScene,
+            }, 'START '),
           ]),
+          renderOverlayBranding(),
         ])
+        : null,
+      choiceVisible.value
+        ? h('div', {
+          class: 'start-overlay choice-overlay',
+          role: 'region',
+          'aria-labelledby': 'choice-title',
+          'aria-describedby': 'choice-description',
+        }, [
+          h('div', { class: 'choice-content' }, [
+            h('h2', { id: 'choice-title', class: 'choice-title' }, 'Kies jouw pad'),
+            h('p', {
+              id: 'choice-description',
+              class: 'choice-description',
+            }, 'Stuur een boodschap de zee op of ontdek wat anderen hebben achtergelaten.'),
+            h('div', { class: 'choice-grid' }, [
+              h('div', {
+                class: 'choice-card',
+                role: 'button',
+                tabindex: 0,
+                onClick: showAdviceNotice,
+                onKeydown: (event) => handleChoiceKeydown(event, showAdviceNotice),
+              }, [
+                h('img', { class: 'choice-card-image', src: featherWhiteUrl, alt: '' }),
+                h('h1', 'Advies schrijven'),
+                h('p', 'Heb je zelf advies of levensles om te delen? Schrijf een boodschap, stop die in een fles en stuur ze de zee op, zodat iemand anders ze kan vinden.'),
+              ]),
+              h('div', {
+                class: 'choice-card',
+                role: 'button',
+                tabindex: 0,
+                onClick: startSailing,
+                onKeydown: (event) => handleChoiceKeydown(event, startSailing),
+              }, [
+                h('img', { class: 'choice-card-image', src: boatWhiteUrl, alt: '' }),
+                h('h1', 'Varen'),
+                h('p', 'Verken een rustige oceaan vol boodschappen die wachten om ontdekt te worden. Vaar tussen de drijvende flessen en lees welk advies anderen aan hun jongere zelf zouden geven.'),
+              ]),
+              adviceNotice.value
+                ? h('p', {
+                  class: 'choice-notice',
+                  role: 'status',
+                  'aria-live': 'polite',
+                }, adviceNotice.value)
+                : null,
+            ]),
+          ]),
+          renderOverlayBranding(),
+        ])
+        : null,
+      !introVisible.value && !choiceVisible.value
+        ? h(
+          'p',
+          { class: 'scene-controls-hint' },
+          'Bestuur de boot met ZQSD of de pijltjestoetsen.',
+        )
         : null,
       errorMessage.value
         ? h('p', { class: 'scene-error', role: 'alert' }, errorMessage.value)
