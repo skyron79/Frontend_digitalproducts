@@ -117,7 +117,7 @@ canvas {
 .choice-title {
   color: #d2e9f7;
   font-size: 3em;
-  font-family: "Dancing Script", cursive;
+  font-family: "Segoe UI", sans-serif;
 }
 
 .choice-description {
@@ -136,7 +136,6 @@ canvas {
 
 .choice-card {
   padding: 2.25em;
-  border: 0;
   border-radius: 22px;
   background: rgba(2, 29, 53, 0.884);
   box-shadow: 0 1.5em 4em rgb(0 13 27 / 35%);
@@ -176,14 +175,6 @@ canvas {
   line-height: 1.4;
 }
 
-.choice-notice {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: #90beda;
-  font-size: 1.1em;
-  text-align: center;
-}
-
 .start-description {
   margin: 0 auto 1em;
   font-size: 1.1em;
@@ -193,7 +184,6 @@ canvas {
 .start-button {
   margin-top: 0.5em;
   padding: 0.7em 1.6em;
-  border: 0;
   border-radius: 999px;
   background: #90beda;
   color: #082b43;
@@ -210,4 +200,235 @@ canvas {
 .start-button:focus-visible {
   outline: 3px solid #d2e9f7;
   outline-offset: 3px;
+}
+
+.advice-overlay {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(18em, 0.8fr) minmax(20em, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 2em;
+  overflow: auto;
+  padding: 2em;
+  background: rgb(0 13 27 / 78%);
+  font-family: "Segoe UI", sans-serif;
+}
+
+.advice-panel {
+  width: min(100%, 34em);
+  padding: 1.5em;
+  border-radius: 1.25em;
+  background: rgb(2 29 53 / 96%);
+  box-shadow: 0 1.5em 4em rgb(0 13 27 / 40%);
+  color: #d2e9f7;
+}
+
+.advice-back {
+  padding: 0;
+  background: transparent;
+  color: #b7d9ed;
+  font: inherit;
+  cursor: pointer;
+}
+
+.advice-back span {
+  margin-right: 0.35em;
+}
+
+.advice-panel h1 {
+  margin: 1em 0 0.25em;
+  color: #d2e9f7;
+  font: 600 2em/1.1 "Dancing Script", cursive;
+}
+
+.advice-intro {
+  margin: 0 0 1.5em;
+  color: #b7d9ed;
+  line-height: 1.5;
+  font: 600 1em "Segoe UI", sans-serif;
+}
+
+.advice-form {
+  display: grid;
+  gap: 0.6em;
+}
+
+.advice-form label {
+  font-weight: 600;
+}
+
+.advice-form input,
+.advice-form textarea {
+  width: 100%;
+  padding: 0.8em 0.9em;
+  border-radius: 0.55em;
+  background: rgb(255 255 255 / 96%);
+  color: #17364b;
+  font: 1em/1.4 "Segoe UI", sans-serif;
+}
+
+.advice-form textarea {
+  min-height: 8em;
+  resize: vertical;
+}
+
+.advice-form input:focus-visible,
+.advice-form textarea:focus-visible,
+.advice-back:focus-visible {
+  outline: 3px solid #90beda;
+  outline-offset: 2px;
+}
+
+.advice-message-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+.advice-message-label span {
+  color: #b7d9ed;
+  font-size: 0.85em;
+}
+
+.advice-moderation-note {
+  margin: 0.5em 0;
+  color: #b7d9ed;
+  font-size: 0.9em;
+  line-height: 1.4;
+}
+
+.advice-error {
+  margin: 0.4em 0;
+  color: #ffb4a9;
+}
+
+.advice-submit {
+  margin-top: 0.4em;
+  padding: 0.8em 1.2em;
+  border-radius: 999px;
+  background: #90beda;
+  color: #082b43;
+  font: 600 1em/1.2 "Segoe UI", sans-serif;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.advice-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #b1d9ef;
+}
+
+.advice-submit:focus-visible {
+  outline: 3px solid #d2e9f7;
+  outline-offset: 3px;
+}
+
+.advice-submit:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.advice-paper {
+  position: relative;
+  width: min(100%, 34em);
+  height: min(80vh, 46em);
+  min-height: 26em;
+}
+
+.advice-paper-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.advice-paper-content {
+  position: absolute;
+  inset: 12% 13%;
+  overflow: hidden;
+  color: #3b2b1d;
+  font: 500 1.2em/1.45 "Dancing Script", cursive;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  white-space: pre-wrap;
+}
+
+.advice-paper-name {
+  margin: 0 0 0.8em;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.advice-paper-text {
+  margin: 0;
+}
+
+.advice-success-notice {
+  position: absolute;
+  z-index: 2;
+  top: 1.5em;
+  left: 50%;
+  max-width: calc(100% - 2em);
+  margin: 0;
+  padding: 0.8em 1.2em;
+  transform: translateX(-50%);
+  border-radius: 0.7em;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 0.2em 0.75em rgb(0 13 27 / 30%);
+  color: #082b43;
+  font: 600 1em/1.4 "Segoe UI", sans-serif;
+  text-align: center;
+}
+
+.bottle-message-overlay {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.5em;
+  background: rgb(0 13 27 / 55%);
+  font-family: "Segoe UI", sans-serif;
+}
+
+.bottle-message-card {
+  width: min(100%, 38em);
+  padding: clamp(1.5em, 4vw, 3em);
+  border-radius: 1.25em;
+  background: rgb(2 29 53 / 96%);
+  box-shadow: 0 1.5em 4em rgb(0 13 27 / 45%);
+  color: #d2e9f7;
+  text-align: center;
+}
+
+.bottle-message-kicker {
+  margin: 0 0 0.6em;
+  color: #90beda;
+  font-size: 0.9em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bottle-message-card h2 {
+  margin: 0 0 0.75em;
+  font-size: 2em;
+  font-family: "Dancing Script", cursive;
+}
+
+.bottle-message-text {
+  margin: 0;
+  color: #f3ead8;
+  font-size: 2em;
+  font-family: "Dancing Script", cursive;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.bottle-message-card .start-button {
+  margin-top: 1.5em;
 }

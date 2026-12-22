@@ -5,6 +5,8 @@ import BoatControls from './BoatControls.js'
 import BoatLoader from './BoatLoader.js'
 import BottleLoader from './BottleLoader.js'
 import CameraControls from './CameraControls.js'
+import AdviceForm from './AdviceForm.vue'
+import { API_BASE_URL } from '../api.js'
 import { createOcean } from '../water/ocean.ts'
 import morningSkyboxUrl from '../assets/skyboxes/skybox-morning.png'
 import daySkyboxUrl from '../assets/skyboxes/skybox-day.png'
@@ -30,18 +32,25 @@ export default defineComponent({
     const errorMessage = shallowRef('')
     const introVisible = shallowRef(true)
     const choiceVisible = shallowRef(false)
+    const adviceVisible = shallowRef(false)
     const adviceNotice = shallowRef('')
+    const approvedMessages = shallowRef([])
+    const selectedAdvice = shallowRef(null)
+    const oceanMessageError = shallowRef('')
     const runtime = {
       canvas: canvasRef,
       scene: shallowRef(null),
       camera: shallowRef(null),
       boat: shallowRef(null),
-      bottle: shallowRef(null),
+      bottles: shallowRef([]),
       repositionBottle: shallowRef(null),
+      onBottleRead: shallowRef((message) => {
+        selectedAdvice.value = message
+      }),
       sampleWaterSurface: shallowRef(null),
       disposed: shallowRef(false),
       updateBoat: shallowRef(null),
-      updateBottle: shallowRef(null),
+      updateBottles: shallowRef(null),
       updateCamera: shallowRef(null),
       forwardSpeed: shallowRef(0),
       wakeCurvature: shallowRef(0),
@@ -53,18 +62,71 @@ export default defineComponent({
     let skyboxTextures = []
     let moon
     let cleanup = () => {}
+    let adviceNoticeTimeout
 
     const startScene = () => {
       introVisible.value = false
       choiceVisible.value = true
     }
 
-    const startSailing = () => {
-      choiceVisible.value = false
+    const loadApprovedMessages = async () => {
+      oceanMessageError.value = ''
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/v1/messages`, {
+          headers: { Accept: 'application/json' },
+        })
+        const result = await response.json().catch(() => null)
+
+        if (!response.ok) {
+          throw new Error(result?.message || 'Adviezen konden niet worden geladen.')
+        }
+
+        const messages = Array.isArray(result?.data)
+          ? result.data
+          : Array.isArray(result)
+            ? result
+            : null
+        if (!messages) {
+          throw new Error('De ontvangen adviezen hebben een ongeldig formaat.')
+        }
+
+        approvedMessages.value = messages.filter((message) =>
+          message?.status === 'approved'
+          && typeof (message.text || message.message) === 'string'
+          && (message.text || message.message).trim(),
+        )
+      } catch (requestError) {
+        oceanMessageError.value = requestError instanceof Error
+          ? requestError.message
+          : 'Adviezen konden niet worden geladen.'
+      }
     }
 
-    const showAdviceNotice = () => {
-      adviceNotice.value = 'Het adviesformulier is binnenkort beschikbaar.'
+    const startSailing = () => {
+      choiceVisible.value = false
+      void loadApprovedMessages()
+    }
+
+    const startWritingAdvice = () => {
+      adviceNotice.value = ''
+      choiceVisible.value = false
+      adviceVisible.value = true
+    }
+
+    const finishWritingAdvice = () => {
+      adviceVisible.value = false
+      adviceNotice.value = 'Bedankt! Je advies verschijnt in de oceaan na goedkeuring.'
+      void loadApprovedMessages()
+      window.clearTimeout(adviceNoticeTimeout)
+      adviceNoticeTimeout = window.setTimeout(() => {
+        adviceNotice.value = ''
+      }, 6000)
+    }
+
+    const returnToChoices = () => {
+      adviceVisible.value = false
+      choiceVisible.value = true
     }
 
     const handleChoiceKeydown = (event, activate) => {
@@ -205,14 +267,17 @@ export default defineComponent({
         cullingMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
         cullingFrustum.setFromProjectionMatrix(cullingMatrix)
 
-        for (const object of [runtime.boat.value, runtime.bottle.value]) {
-          if (!object) continue
+        const updateObjectCulling = (object) => {
+          if (!object) return
           const distance = object.position.distanceTo(camera.position)
           cullingBox.setFromObject(object)
           cullingBox.getBoundingSphere(cullingSphere)
           object.visible = distance <= NEARBY_DISTANCE
             && cullingFrustum.intersectsSphere(cullingSphere)
         }
+
+        updateObjectCulling(runtime.boat.value)
+        for (const bottle of runtime.bottles.value) updateObjectCulling(bottle)
       }
 
       cleanup = () => {
@@ -416,7 +481,7 @@ export default defineComponent({
             waterLightColor,
             THREE.MathUtils.lerp(1, 0.4, night),
           )
-          runtime.updateBottle.value?.(time / 1000)
+          runtime.updateBottles.value?.(time / 1000)
           camera.updateMatrixWorld()
           updateNearbyCulling()
           renderer.render(scene, camera)
@@ -435,6 +500,7 @@ export default defineComponent({
 
     onUnmounted(() => {
       window.removeEventListener('keydown', handleStartKeydown)
+      window.clearTimeout(adviceNoticeTimeout)
       cleanup()
     })
 
@@ -455,11 +521,15 @@ export default defineComponent({
       }),
       h(BottleLoader, {
         runtime,
+        messages: approvedMessages.value,
         onError: (error) => handleModelLoadError('bottle', error),
       }),
       h(BoatControls, {
         runtime,
-        enabled: !introVisible.value && !choiceVisible.value,
+        enabled: !introVisible.value
+          && !choiceVisible.value
+          && !adviceVisible.value
+          && !selectedAdvice.value,
       }),
       h(CameraControls, { runtime }),
       introVisible.value
@@ -513,8 +583,8 @@ export default defineComponent({
                 class: 'choice-card',
                 role: 'button',
                 tabindex: 0,
-                onClick: showAdviceNotice,
-                onKeydown: (event) => handleChoiceKeydown(event, showAdviceNotice),
+                onClick: startWritingAdvice,
+                onKeydown: (event) => handleChoiceKeydown(event, startWritingAdvice),
               }, [
                 h('img', { class: 'choice-card-image', src: featherWhiteUrl, alt: '' }),
                 h('h1', 'Advies schrijven'),
@@ -531,24 +601,52 @@ export default defineComponent({
                 h('h1', 'Varen'),
                 h('p', 'Verken een rustige oceaan vol boodschappen die wachten om ontdekt te worden. Vaar tussen de drijvende flessen en lees welk advies anderen aan hun jongere zelf zouden geven.'),
               ]),
-              adviceNotice.value
-                ? h('p', {
-                  class: 'choice-notice',
-                  role: 'status',
-                  'aria-live': 'polite',
-                }, adviceNotice.value)
-                : null,
             ]),
           ]),
           renderOverlayBranding(),
         ])
         : null,
-      !introVisible.value && !choiceVisible.value
+      adviceVisible.value
+        ? h(AdviceForm, {
+          onBack: returnToChoices,
+          onSubmitted: finishWritingAdvice,
+        })
+        : null,
+      !introVisible.value && !choiceVisible.value && !adviceVisible.value
         ? h(
           'p',
           { class: 'scene-controls-hint' },
-          'Bestuur de boot met ZQSD of de pijltjestoetsen.',
+          'Bestuur met ZQSD of de pijltjestoetsen. Vaar dicht langs een fles om te lezen.',
         )
+        : null,
+      selectedAdvice.value
+        ? h('div', {
+          class: 'bottle-message-overlay',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'bottle-message-title',
+        }, [
+          h('article', { class: 'bottle-message-card' }, [
+            h('p', { class: 'bottle-message-kicker' }, 'Een boodschap uit de oceaan'),
+            h('h2', { id: 'bottle-message-title' }, selectedAdvice.value.username),
+            h('p', { class: 'bottle-message-text' }, selectedAdvice.value.text),
+            h('button', {
+              class: 'start-button',
+              type: 'button',
+              onClick: () => { selectedAdvice.value = null },
+            }, 'Verder varen'),
+          ]),
+        ])
+        : null,
+      adviceNotice.value && !adviceVisible.value
+        ? h('p', {
+          class: 'advice-success-notice',
+          role: 'status',
+          'aria-live': 'polite',
+        }, adviceNotice.value)
+        : null,
+      oceanMessageError.value
+        ? h('p', { class: 'scene-error', role: 'alert' }, oceanMessageError.value)
         : null,
       errorMessage.value
         ? h('p', { class: 'scene-error', role: 'alert' }, errorMessage.value)
