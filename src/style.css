@@ -117,7 +117,7 @@ canvas {
 .choice-title {
   color: #d2e9f7;
   font-size: 3em;
-  font-family: "Dancing Script", cursive;
+  font-family: "Segoe UI", sans-serif;
 }
 
 .choice-description {
@@ -136,7 +136,6 @@ canvas {
 
 .choice-card {
   padding: 2.25em;
-  border: 0;
   border-radius: 22px;
   background: rgba(2, 29, 53, 0.884);
   box-shadow: 0 1.5em 4em rgb(0 13 27 / 35%);
@@ -185,7 +184,6 @@ canvas {
 .start-button {
   margin-top: 0.5em;
   padding: 0.7em 1.6em;
-  border: 0;
   border-radius: 999px;
   background: #90beda;
   color: #082b43;
@@ -212,17 +210,16 @@ canvas {
   grid-template-columns: minmax(18em, 0.8fr) minmax(20em, 1fr);
   align-items: center;
   justify-items: center;
-  gap: clamp(1em, 4vw, 4em);
+  gap: 2em;
   overflow: auto;
-  padding: clamp(1em, 4vw, 3em);
+  padding: 2em;
   background: rgb(0 13 27 / 78%);
   font-family: "Segoe UI", sans-serif;
 }
 
 .advice-panel {
   width: min(100%, 34em);
-  padding: clamp(1.25em, 3vw, 2.5em);
-  border: 1px solid rgb(210 233 247 / 25%);
+  padding: 1.5em;
   border-radius: 1.25em;
   background: rgb(2 29 53 / 96%);
   box-shadow: 0 1.5em 4em rgb(0 13 27 / 40%);
@@ -231,7 +228,6 @@ canvas {
 
 .advice-back {
   padding: 0;
-  border: 0;
   background: transparent;
   color: #b7d9ed;
   font: inherit;
@@ -245,13 +241,14 @@ canvas {
 .advice-panel h1 {
   margin: 1em 0 0.25em;
   color: #d2e9f7;
-  font: 600 clamp(1.8em, 3vw, 2.5em)/1.1 "Segoe Script", "Brush Script MT", cursive;
+  font: 600 2em/1.1 "Dancing Script", cursive;
 }
 
 .advice-intro {
   margin: 0 0 1.5em;
   color: #b7d9ed;
   line-height: 1.5;
+  font: 600 1em "Segoe UI", sans-serif;
 }
 
 .advice-form {
@@ -267,7 +264,6 @@ canvas {
 .advice-form textarea {
   width: 100%;
   padding: 0.8em 0.9em;
-  border: 1px solid #759bb2;
   border-radius: 0.55em;
   background: rgb(255 255 255 / 96%);
   color: #17364b;
@@ -313,7 +309,6 @@ canvas {
 .advice-submit {
   margin-top: 0.4em;
   padding: 0.8em 1.2em;
-  border: 0;
   border-radius: 999px;
   background: #90beda;
   color: #082b43;
@@ -342,7 +337,6 @@ canvas {
   width: min(100%, 34em);
   height: min(80vh, 46em);
   min-height: 26em;
-  filter: drop-shadow(0 1.25em 2em rgb(0 0 0 / 40%));
 }
 
 .advice-paper-image {
@@ -357,7 +351,7 @@ canvas {
   inset: 12% 13%;
   overflow: hidden;
   color: #3b2b1d;
-  font: 500 clamp(1.1em, 2.1vw, 1.65em)/1.45 "Segoe Script", "Brush Script MT", cursive;
+  font: 500 1.2em/1.45 "Dancing Script", cursive;
   overflow-wrap: anywhere;
   pointer-events: none;
   white-space: pre-wrap;
@@ -404,7 +398,6 @@ canvas {
 .bottle-message-card {
   width: min(100%, 38em);
   padding: clamp(1.5em, 4vw, 3em);
-  border: 1px solid rgb(210 233 247 / 35%);
   border-radius: 1.25em;
   background: rgb(2 29 53 / 96%);
   box-shadow: 0 1.5em 4em rgb(0 13 27 / 45%);
@@ -423,36 +416,19 @@ canvas {
 
 .bottle-message-card h2 {
   margin: 0 0 0.75em;
-  font: 600 clamp(1.8em, 4vw, 2.5em)/1.1 "Segoe Script", "Brush Script MT", cursive;
+  font-size: 2em;
+  font-family: "Dancing Script", cursive;
 }
 
 .bottle-message-text {
   margin: 0;
   color: #f3ead8;
-  font: 500 clamp(1.3em, 3vw, 1.8em)/1.5 "Segoe Script", "Brush Script MT", cursive;
+  font-size: 2em;
+  font-family: "Dancing Script", cursive;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 .bottle-message-card .start-button {
   margin-top: 1.5em;
-}
-
-@media (max-width: 760px) {
-  .advice-overlay {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    justify-items: stretch;
-  }
-
-  .advice-panel {
-    justify-self: center;
-  }
-
-  .advice-paper {
-    width: min(100%, 25em);
-    height: min(70vh, 35em);
-    min-height: 24em;
-    justify-self: center;
-  }
 }
