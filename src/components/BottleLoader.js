@@ -5,16 +5,37 @@ import { publicAsset } from '../assets.ts'
 import { disposeModel, getHorizontalCollisionRadius } from './modelUtils.js'
 
 const START_POSITION = new THREE.Vector3(2, 0, -10)
+const SINK_RISE_DURATION_SECONDS = 0.6
+const SINK_RISE_HEIGHT = 0.3
+const SINK_DURATION_SECONDS = 0.8
+const SINK_DEPTH = 2.5
+const SINK_ANIMATION_DURATION = SINK_RISE_DURATION_SECONDS + SINK_DURATION_SECONDS
 const LEAN_ROTATION = new THREE.Quaternion().setFromAxisAngle(
   new THREE.Vector3(0, 0, 1),
   THREE.MathUtils.degToRad(10),
 )
 
-function getBottlePosition(index) {
-  if (index === 0) return new THREE.Vector3(3, 0, -14)
+function getSinkOffset(elapsed) {
+  if (elapsed < SINK_RISE_DURATION_SECONDS) {
+    const riseProgress = elapsed / SINK_RISE_DURATION_SECONDS
+    return SINK_RISE_HEIGHT * THREE.MathUtils.smoothstep(riseProgress, 0, 1)
+  }
 
+  const sinkProgress = THREE.MathUtils.clamp(
+    (elapsed - SINK_RISE_DURATION_SECONDS) / SINK_DURATION_SECONDS,
+    0,
+    1,
+  )
+  return THREE.MathUtils.lerp(
+    SINK_RISE_HEIGHT,
+    -SINK_DEPTH,
+    THREE.MathUtils.smoothstep(sinkProgress, 0, 1),
+  )
+}
+
+function getBottlePosition(index) {
   const angle = index * 2.399963229728653
-  const distance = 4 + Math.sqrt(index) * 5
+  const distance = 18 + Math.sqrt(index) * 27
   return new THREE.Vector3(
     START_POSITION.x + Math.cos(angle) * distance,
     0,
@@ -61,6 +82,7 @@ export default defineComponent({
         let bottleModel
         let updateBottles
         let repositionBottle
+        let sinkBottle
         const bottleStates = []
 
         onCleanup(() => {
@@ -76,6 +98,10 @@ export default defineComponent({
           if (runtime.repositionBottle.value === repositionBottle) {
             runtime.repositionBottle.value = null
           }
+          if (runtime.sinkBottle.value === sinkBottle) {
+            runtime.sinkBottle.value = null
+          }
+          for (const state of bottleStates) state.sinkResolve?.()
         })
 
         try {
@@ -91,13 +117,15 @@ export default defineComponent({
             const object = new THREE.Group()
             const position = getBottlePosition(index)
             object.scale.setScalar(0.5)
-            object.position.copy(position)
+            object.position.set(position.x, position.y - SINK_DEPTH, position.z)
             object.add(bottleModel.clone(true))
             object.userData.collisionRadius = getHorizontalCollisionRadius(object)
             object.userData.message = {
+              id: message._id || message.id || null,
               username: message.username || 'Anonieme gebruiker',
               text,
             }
+            object.userData.spawned = false
             object.userData.readArmed = true
             object.userData.collisionArmed = true
             scene.add(object)
@@ -110,6 +138,13 @@ export default defineComponent({
               moveStartTime: null,
               moveDuration: 1,
               moving: false,
+              spawning: true,
+              spawnStartTime: null,
+              sinking: false,
+              sinkStartTime: null,
+              sinkOffset: 0,
+              sinkPromise: null,
+              sinkResolve: null,
             })
           }
 
@@ -125,6 +160,19 @@ export default defineComponent({
             state.moving = true
           }
           runtime.repositionBottle.value = repositionBottle
+
+          sinkBottle = (id) => {
+            const state = bottleStates.find((item) => item.object.userData.message.id === id)
+            if (!state) return Promise.resolve()
+            if (state.sinkPromise) return state.sinkPromise
+
+            state.sinking = true
+            state.sinkPromise = new Promise((resolve) => {
+              state.sinkResolve = resolve
+            })
+            return state.sinkPromise
+          }
+          runtime.sinkBottle.value = sinkBottle
 
           updateBottles = (timeSeconds) => {
             const sampleSurface = runtime.sampleWaterSurface.value
@@ -151,7 +199,29 @@ export default defineComponent({
                 }
               }
 
-              if (boat) {
+              if (state.spawning) {
+                if (state.spawnStartTime === null) state.spawnStartTime = timeSeconds
+                const elapsed = timeSeconds - state.spawnStartTime
+                state.sinkOffset = getSinkOffset(SINK_ANIMATION_DURATION - elapsed)
+                if (elapsed >= SINK_ANIMATION_DURATION) {
+                  state.spawning = false
+                  state.sinkOffset = 0
+                  object.userData.spawned = true
+                }
+              }
+
+              if (state.sinking) {
+                if (state.sinkStartTime === null) state.sinkStartTime = timeSeconds
+                const elapsed = timeSeconds - state.sinkStartTime
+                state.sinkOffset = getSinkOffset(elapsed)
+                if (elapsed >= SINK_ANIMATION_DURATION) {
+                  state.sinking = false
+                  state.sinkResolve?.()
+                  state.sinkResolve = null
+                }
+              }
+
+              if (boat && object.userData.spawned) {
                 const minimumDistance = boat.userData.collisionRadius
                   + object.userData.collisionRadius
                   + 0.1
@@ -185,7 +255,11 @@ export default defineComponent({
                 surfacePosition,
                 surfaceNormal,
               )
-              object.position.set(position.x, surfacePosition.y - 0.25, position.z)
+              object.position.set(
+                position.x,
+                surfacePosition.y - 0.25 + state.sinkOffset,
+                position.z,
+              )
               surfaceNormal.lerp(up, 0.35).normalize()
               object.quaternion
                 .setFromUnitVectors(up, surfaceNormal)

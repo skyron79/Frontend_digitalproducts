@@ -169,7 +169,7 @@ function build(ctx: WaterCtx): ReflectionData {
   const outside = cameraPosition.sub(vec3(...VOLUME_CENTER)).abs().sub(vec3(...VOLUME_HALF)).max(0);
   const volumeBlend = saturate(outside.x.max(outside.y).max(outside.z).div(BLEND_DISTANCE));
   const blend = mix(float(1), volumeBlend, u.ENABLEPLANERREFLECTION);
-  const color = mix(planar, probe, blend);
+  const color = mix(planar, probe, blend).mul(0.5);
 
   const fresnel = Ngeo.dot(V).saturate().oneMinus().max(1e-5).pow(u.Reflection_Fresnel);
 
