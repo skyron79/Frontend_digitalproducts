@@ -74,6 +74,8 @@ export default defineComponent({
 
       const repositionBottle = runtime.repositionBottle.value
       for (const bottle of runtime.bottles.value) {
+        if (!bottle.userData.spawned) continue
+
         const dx = bottle.position.x - boat.position.x
         const dz = bottle.position.z - boat.position.z
         const distanceSquared = dx * dx + dz * dz

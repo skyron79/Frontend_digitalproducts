@@ -27,7 +27,7 @@ async function loadMessages() {
 
   try {
     const response = await fetch(
-      `${API_BASE_URL}/api/v1/messages`,
+      `${API_BASE_URL}/api/v1/messages/admin`,
       {
         headers: getAdminHeaders({ Accept: 'application/json' }),
       },
