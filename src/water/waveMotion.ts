@@ -1,6 +1,49 @@
 import * as THREE from 'three/webgpu';
 import type { WaterUniforms } from './uniforms';
 
+// Adjust these values to tune the ocean's two Gerstner waves.
+//change the values over time 
+const randomDirection = () => {
+  const angle = Math.random() * 25* Math.PI;
+  return new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+}
+
+console.log('Random direction for wave 1:', randomDirection());
+
+export const WAVE_SETTINGS = {
+  first: {
+    length: 4,
+    height: 0.05,
+    speed: 0.5,
+    direction: {x: randomDirection().x, y: randomDirection().y, z: randomDirection().z},
+  },
+  second: {
+    length: 2,
+    height: 0.015,
+    speed: 1.3,
+    direction: { x: randomDirection().x, y: randomDirection().y, z: randomDirection().z },
+  },
+} as const;
+
+export function applyWaveSettings(uniforms: WaterUniforms) {
+  uniforms.Wave1_Length.value = WAVE_SETTINGS.first.length;
+  uniforms.Wave1_Height.value = WAVE_SETTINGS.first.height;
+  uniforms.Wave1_Speed.value = WAVE_SETTINGS.first.speed;
+  uniforms.Wave1_Direction.value.set(
+    WAVE_SETTINGS.first.direction.x,
+    WAVE_SETTINGS.first.direction.y,
+    WAVE_SETTINGS.first.direction.z,
+  );
+  uniforms.Wave2_Length.value = WAVE_SETTINGS.second.length;
+  uniforms.Wave2_Height.value = WAVE_SETTINGS.second.height;
+  uniforms.Wave2_Speed.value = WAVE_SETTINGS.second.speed;
+  uniforms.Wave2_Direction.value.set(
+    WAVE_SETTINGS.second.direction.x,
+    WAVE_SETTINGS.second.direction.y,
+    WAVE_SETTINGS.second.direction.z,
+  );
+}
+
 function safeDenominator(value: number) {
   const sign = value < 0 ? -1 : 1;
   return sign * Math.max(Math.abs(value), 1e-6);

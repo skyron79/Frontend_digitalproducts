@@ -4,7 +4,7 @@ import type { WaterCtx } from './nodes/types';
 import { buildWaterMaterial, createTextureRegistry } from './WaterMaterial';
 import { applyPreset } from './presets';
 import { createWaterUniforms } from './uniforms';
-import { updateWaveSurface } from './waveMotion';
+import { applyWaveSettings, updateWaveSurface, WAVE_SETTINGS } from './waveMotion';
 
 export interface Ocean {
   mesh: THREE.Mesh;
@@ -49,10 +49,9 @@ export function createOcean(
   }
 
   uniforms.ENABLEWAVE.value = 1;
-  uniforms.Wave1_Length.value = 2;
-  uniforms.Wave2_Length.value = 2;
-  const wave1Height = 0.08;
-  const wave2Height = 0.05;
+  applyWaveSettings(uniforms);
+  const wave1Height = WAVE_SETTINGS.first.height;
+  const wave2Height = WAVE_SETTINGS.second.height;
   const lightDirection = uniform(new THREE.Vector3(0.45, 0.8, 0.4));
   const lightColor = uniform(new THREE.Color(0xffffff));
   const lightIntensity = uniform(1);

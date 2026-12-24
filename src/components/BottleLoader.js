@@ -5,10 +5,11 @@ import { publicAsset } from '../assets.ts'
 import { disposeModel, getHorizontalCollisionRadius } from './modelUtils.js'
 
 const START_POSITION = new THREE.Vector3(2, 0, -10)
-const SINK_RISE_DURATION_SECONDS = 0.6
+const SINK_RISE_DURATION_SECONDS = 0.4
 const SINK_RISE_HEIGHT = 0.3
-const SINK_DURATION_SECONDS = 0.8
+const SINK_DURATION_SECONDS = 1
 const SINK_DEPTH = 2.5
+const BOTTLE_SURFACE_OFFSET = 0.5
 const SINK_ANIMATION_DURATION = SINK_RISE_DURATION_SECONDS + SINK_DURATION_SECONDS
 const LEAN_ROTATION = new THREE.Quaternion().setFromAxisAngle(
   new THREE.Vector3(0, 0, 1),
@@ -41,6 +42,19 @@ function getBottlePosition(index) {
     0,
     START_POSITION.z + Math.sin(angle) * distance,
   )
+}
+
+function whitenBottleGlass(model) {
+  model.traverse((object) => {
+    if (!object.isMesh) return
+
+    const materials = Array.isArray(object.material)
+      ? object.material
+      : [object.material]
+    for (const material of materials) {
+      if (material.name === 'M_Glass') material.color?.set(0xffffff)
+    }
+  })
 }
 
 export default defineComponent({
@@ -112,6 +126,7 @@ export default defineComponent({
           }
 
           bottleModel = gltf.scene
+          whitenBottleGlass(bottleModel)
           for (const [index, message] of approvedMessages.entries()) {
             const text = (message.text || message.message).trim()
             const object = new THREE.Group()
@@ -257,7 +272,7 @@ export default defineComponent({
               )
               object.position.set(
                 position.x,
-                surfacePosition.y - 0.25 + state.sinkOffset,
+                surfacePosition.y - BOTTLE_SURFACE_OFFSET + state.sinkOffset,
                 position.z,
               )
               surfaceNormal.lerp(up, 0.35).normalize()
