@@ -22,6 +22,7 @@ export default defineComponent({
     ])
     const boatForward = new THREE.Vector3()
     const collisionDirection = new THREE.Vector3()
+    const staticColliderGroups = [runtime.islandColliders, runtime.shipColliders]
     let speed = 0
 
     const handleKeyDown = (event) => {
@@ -34,6 +35,72 @@ export default defineComponent({
       pressedKeys.delete(event.key.toLowerCase())
     }
     const clearPressedKeys = () => pressedKeys.clear()
+
+    const resolveStaticCollisions = (boat) => {
+      const boatRadius = boat.userData.collisionRadius ?? 1.5
+      for (let pass = 0; pass < 3; pass += 1) {
+        let corrected = false
+        for (const colliderGroup of staticColliderGroups) {
+          for (const collider of colliderGroup.value) {
+            const dx = boat.position.x - collider.x
+            const dz = boat.position.z - collider.z
+            const cosine = Math.cos(collider.rotation)
+            const sine = Math.sin(collider.rotation)
+            let localX = cosine * dx - sine * dz
+            let localZ = sine * dx + cosine * dz
+            const nearestX = THREE.MathUtils.clamp(
+              localX,
+              -collider.halfWidthX,
+              collider.halfWidthX,
+            )
+            const nearestZ = THREE.MathUtils.clamp(
+              localZ,
+              -collider.halfWidthZ,
+              collider.halfWidthZ,
+            )
+            let normalX = localX - nearestX
+            let normalZ = localZ - nearestZ
+            const distanceSquared = normalX * normalX + normalZ * normalZ
+            if (distanceSquared >= boatRadius * boatRadius) continue
+
+            let penetration
+            if (distanceSquared < 1e-6) {
+              const distanceToXEdge = collider.halfWidthX - Math.abs(localX)
+              const distanceToZEdge = collider.halfWidthZ - Math.abs(localZ)
+              if (distanceToXEdge < distanceToZEdge) {
+                normalX = Math.sign(localX) || 1
+                normalZ = 0
+                penetration = distanceToXEdge + boatRadius
+              } else {
+                normalX = 0
+                normalZ = Math.sign(localZ) || 1
+                penetration = distanceToZEdge + boatRadius
+              }
+            } else {
+              const distance = Math.sqrt(distanceSquared)
+              normalX /= distance
+              normalZ /= distance
+              penetration = boatRadius - distance
+            }
+            localX += normalX * penetration
+            localZ += normalZ * penetration
+            boat.position.x = collider.x + localX * cosine + localZ * sine
+            boat.position.z = collider.z - localX * sine + localZ * cosine
+            collisionDirection.set(
+              normalX * cosine + normalZ * sine,
+              0,
+              -normalX * sine + normalZ * cosine,
+            )
+
+            const impactDirection = boatForward.x * collisionDirection.x
+              + boatForward.z * collisionDirection.z
+            if (speed * impactDirection < 0) speed *= 0.35
+            corrected = true
+          }
+        }
+        if (!corrected) break
+      }
+    }
 
     const updateBoat = (delta, elapsed) => {
       const boat = runtime.boat.value
@@ -54,7 +121,6 @@ export default defineComponent({
       speed += throttle * 4 * delta
       if (throttle === 0) speed *= Math.exp(-0.7 * delta)
       speed = THREE.MathUtils.clamp(speed, -3, 8)
-      runtime.forwardSpeed.value = Math.max(speed, 0)
 
       const turningStrength = Math.min(Math.abs(speed) / 2, 1)
       const yawRate = -steering * 0.9 * turningStrength * Math.sign(speed)
@@ -64,7 +130,9 @@ export default defineComponent({
       boat.rotation.y += yawRate * delta
       boatForward.set(0, 0, -1).applyQuaternion(boat.quaternion)
       boat.position.addScaledVector(boatForward, speed * delta)
+      resolveStaticCollisions(boat)
       boat.position.y = -0.45 + Math.sin(elapsed * 1.8) * 0.04
+      runtime.forwardSpeed.value = Math.max(speed, 0)
       boat.rotation.z = THREE.MathUtils.damp(
         boat.rotation.z,
         -steering * 0.2 * turningStrength * Math.sign(speed),

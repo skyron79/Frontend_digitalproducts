@@ -6,7 +6,9 @@ import BottleLoader from './BottleLoader.js'
 import CameraControls from './CameraControls.js'
 import { createDayCycle } from './DayCycle.js'
 import { createMessageBottleController } from './messageBottleController.js'
+import IslandLoader from './IslandLoader.js'
 import { createSkybox } from './Skybox.js'
+import ShipLoader from './ShipLoader.js'
 import { renderSceneOverlays } from './SceneOverlays.js'
 import { createOcean } from '../water/ocean.ts'
 
@@ -37,6 +39,8 @@ export default defineComponent({
       camera: shallowRef(null),
       boat: shallowRef(null),
       bottles: shallowRef([]),
+      islandColliders: shallowRef([]),
+      shipColliders: shallowRef([]),
       repositionBottle: shallowRef(null),
       sinkBottle: shallowRef(null),
       onBottleRead: shallowRef((message) => {
@@ -48,6 +52,7 @@ export default defineComponent({
       disposed: shallowRef(false),
       updateBoat: shallowRef(null),
       updateBottles: shallowRef(null),
+      updateShips: shallowRef(null),
       updateCamera: shallowRef(null),
       forwardSpeed: shallowRef(0),
       wakeCurvature: shallowRef(0),
@@ -314,6 +319,7 @@ export default defineComponent({
           )
 
           runtime.updateBoat.value?.(delta, elapsed)
+          runtime.updateShips.value?.(time / 1000)
           runtime.updateCamera.value?.()
           const boat = runtime.boat.value
           if (boat) {
@@ -400,6 +406,14 @@ export default defineComponent({
       h(BoatLoader, {
         runtime,
         onError: (error) => handleModelLoadError('boat', error),
+      }),
+      h(IslandLoader, {
+        runtime,
+        onError: (error) => handleModelLoadError('islands', error),
+      }),
+      h(ShipLoader, {
+        runtime,
+        onError: (error) => handleModelLoadError('ships', error),
       }),
       h(BottleLoader, {
         runtime,

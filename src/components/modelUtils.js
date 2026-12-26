@@ -16,15 +16,20 @@ export function disposeModel(model) {
   })
 }
 
-export function getHorizontalCollisionRadius(object) {
+export function getHorizontalCollisionBounds(object) {
   const bounds = new THREE.Box3().setFromObject(object)
-  const maxX = Math.max(
-    Math.abs(bounds.min.x - object.position.x),
-    Math.abs(bounds.max.x - object.position.x),
-  )
-  const maxZ = Math.max(
-    Math.abs(bounds.min.z - object.position.z),
-    Math.abs(bounds.max.z - object.position.z),
-  )
+
+  return {
+    centerX: (bounds.min.x + bounds.max.x) / 2 - object.position.x,
+    centerZ: (bounds.min.z + bounds.max.z) / 2 - object.position.z,
+    halfWidthX: (bounds.max.x - bounds.min.x) / 2,
+    halfWidthZ: (bounds.max.z - bounds.min.z) / 2,
+  }
+}
+
+export function getHorizontalCollisionRadius(object) {
+  const bounds = getHorizontalCollisionBounds(object)
+  const maxX = Math.abs(bounds.centerX) + bounds.halfWidthX
+  const maxZ = Math.abs(bounds.centerZ) + bounds.halfWidthZ
   return Math.hypot(maxX, maxZ)
 }
