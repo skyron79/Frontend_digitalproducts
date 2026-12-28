@@ -99,7 +99,7 @@ export function renderSceneOverlays(state, actions) {
     overlays.push(h(
       'p',
       { class: 'scene-controls-hint' },
-      'Bestuur met ZQSD of de pijltjestoetsen. Vaar dicht langs een fles en druk op Space om ze te openen.',
+      'Bestuur met ZQSD of de pijltjestoetsen. Vaar dicht langs een fles en druk op Spatie om ze te openen.',
     ))
   }
 

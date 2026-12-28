@@ -40,6 +40,7 @@ export default defineComponent({
       boat: shallowRef(null),
       bottles: shallowRef([]),
       islandColliders: shallowRef([]),
+      showIslandColliders: shallowRef(false),
       shipColliders: shallowRef([]),
       repositionBottle: shallowRef(null),
       sinkBottle: shallowRef(null),

@@ -36,12 +36,80 @@ export default defineComponent({
     }
     const clearPressedKeys = () => pressedKeys.clear()
 
+    const resolvePolygonCollision = (boat, collider, boatRadius) => {
+      let inside = true
+      let nearestDistanceSquared = Infinity
+      let nearestX = 0
+      let nearestZ = 0
+      let nearestNormalX = 0
+      let nearestNormalZ = 0
+      const vertices = collider.vertices
+
+      for (let index = 0; index < vertices.length; index += 1) {
+        const start = vertices[index]
+        const end = vertices[(index + 1) % vertices.length]
+        const edgeX = end.x - start.x
+        const edgeZ = end.z - start.z
+        const edgeLengthSquared = edgeX * edgeX + edgeZ * edgeZ
+        const fromStartX = boat.position.x - start.x
+        const fromStartZ = boat.position.z - start.z
+        if (edgeX * fromStartZ - edgeZ * fromStartX < 0) inside = false
+
+        const projection = THREE.MathUtils.clamp(
+          (fromStartX * edgeX + fromStartZ * edgeZ) / edgeLengthSquared,
+          0,
+          1,
+        )
+        const pointX = start.x + edgeX * projection
+        const pointZ = start.z + edgeZ * projection
+        const distanceX = boat.position.x - pointX
+        const distanceZ = boat.position.z - pointZ
+        const distanceSquared = distanceX * distanceX + distanceZ * distanceZ
+        if (distanceSquared >= nearestDistanceSquared) continue
+
+        nearestDistanceSquared = distanceSquared
+        nearestX = pointX
+        nearestZ = pointZ
+        const edgeLength = Math.sqrt(edgeLengthSquared)
+        nearestNormalX = edgeZ / edgeLength
+        nearestNormalZ = -edgeX / edgeLength
+      }
+
+      const distance = Math.sqrt(nearestDistanceSquared)
+      if (!inside && distance >= boatRadius) return null
+
+      let normalX = nearestNormalX
+      let normalZ = nearestNormalZ
+      let penetration = boatRadius - distance
+      if (inside) {
+        penetration = boatRadius + distance
+      } else if (distance > 1e-6) {
+        normalX = (boat.position.x - nearestX) / distance
+        normalZ = (boat.position.z - nearestZ) / distance
+      }
+
+      boat.position.x += normalX * penetration
+      boat.position.z += normalZ * penetration
+      return { normalX, normalZ }
+    }
+
     const resolveStaticCollisions = (boat) => {
       const boatRadius = boat.userData.collisionRadius ?? 1.5
       for (let pass = 0; pass < 3; pass += 1) {
         let corrected = false
         for (const colliderGroup of staticColliderGroups) {
           for (const collider of colliderGroup.value) {
+            if (collider.type === 'polygon') {
+              const collision = resolvePolygonCollision(boat, collider, boatRadius)
+              if (!collision) continue
+              collisionDirection.set(collision.normalX, 0, collision.normalZ)
+              const impactDirection = boatForward.x * collisionDirection.x
+                + boatForward.z * collisionDirection.z
+              if (speed * impactDirection < 0) speed *= 0.35
+              corrected = true
+              continue
+            }
+
             const dx = boat.position.x - collider.x
             const dz = boat.position.z - collider.z
             const cosine = Math.cos(collider.rotation)

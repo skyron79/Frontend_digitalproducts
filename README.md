@@ -15,12 +15,13 @@ gradually over time.
 
 ## Island props
 
-The ocean scene creates five widely spaced islands using varied mixes of sand/grass
-patches, rocks and palms. They are scaled up and their sizes vary on scene startup;
-fixed repeated meshes use Three.js `InstancedMesh` and sit above the configured wave
-crests. Palm trees are placed on patches, and the boat collides with islands. The
-colliders follow each model's oriented bounds instead of enclosing each island in a
-large circle. Six stationary ship models are spread across the ocean; they bob and
-tilt with the waves and use matching oriented collision bounds. The supplied models
-are credited to Kenney.nl; its asset pages are CC0:
+The ocean scene creates five islands from varied, overlapping sand/grass patches,
+rocks and palms. Island shapes and positions are configured in
+`src/components/IslandLoader.js`; base-patch and rock geometry produces convex
+top-down collision outlines, while palms are intentionally non-collidable. During
+sailing, press C to show or hide the island outlines. Fixed repeated meshes use
+Three.js `InstancedMesh` and sit above the configured wave crests. Six stationary
+ship models are spread across the ocean; they bob and tilt with the waves and use
+matching oriented collision bounds. The supplied models are credited to Kenney.nl;
+its asset pages are CC0:
 https://kenney.nl/support.
