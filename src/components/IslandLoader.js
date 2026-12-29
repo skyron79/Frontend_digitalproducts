@@ -105,6 +105,44 @@ const ISLAND_PLACEMENTS = [
 
 const LARGE_ISLAND_PLACEMENT = { x: 100, z: -68 }
 
+const STRUCTURE_PLATFORM_FILE = 'structures/platform.glb'
+const EXISTING_STRUCTURE_LAYOUTS = {
+  sandbar: { file: 'structures/structure-roof.glb', position: [0, 2.7], scale: 0.58 },
+  mixed: { file: 'structures/structure.glb', position: [0.25, 2.25], scale: 0.58 },
+}
+const STRUCTURE_ISLANDS = [
+  {
+    name: 'structure-outpost',
+    center: { x: -275, z: 275 },
+    scale: [2.7, 3],
+    structure: { file: 'structures/structure-roof.glb', position: [0, 0], scale: 0.68 },
+    pieces: [
+      { file: 'vegetation/patch-sand-foliage.glb', position: [0, 0], scale: 1.1 },
+      { file: 'vegetation/patch-grass-foliage.glb', position: [-3.6, 1.4], scale: 0.82 },
+      { file: 'vegetation/patch-grass-foliage.glb', position: [3.6, -1.3], scale: 0.76 },
+      { file: 'rocks/rocks-sand-a.glb', position: [-5.4, -2.8], scale: 0.42 },
+      { file: 'rocks/rocks-c.glb', position: [5.4, 2.6], scale: 0.42 },
+      { file: 'vegetation/palm-straight.glb', position: [-4, -3.1], scale: 0.58 },
+      { file: 'vegetation/palm-bend.glb', position: [4, 3.1], scale: 0.56 },
+    ],
+  },
+  {
+    name: 'structure-platform',
+    center: { x: 285, z: -280 },
+    scale: [2.65, 2.95],
+    structure: { file: 'structures/structure.glb', position: [0, 0], scale: 0.7 },
+    pieces: [
+      { file: 'vegetation/patch-sand-foliage.glb', position: [0, 0], scale: 1.08 },
+      { file: 'vegetation/patch-grass-foliage.glb', position: [-3.7, -1.2], scale: 0.78 },
+      { file: 'vegetation/patch-sand-foliage.glb', position: [3.7, 1.1], scale: 0.74 },
+      { file: 'rocks/rocks-sand-b.glb', position: [-5.5, 2.7], scale: 0.42 },
+      { file: 'rocks/rocks-b.glb', position: [5.4, -2.6], scale: 0.4 },
+      { file: 'vegetation/palm-bend.glb', position: [-4.1, 3.1], scale: 0.56 },
+      { file: 'vegetation/palm-straight.glb', position: [4, -3.2], scale: 0.58 },
+    ],
+  },
+]
+
 const BARREL_MODEL_FILE = 'misc/barrel.glb'
 const BARREL_ISLAND_INDICES = new Set([0, 2, 5, 8, 10])
 const ISLAND_BARREL_POSITIONS = {
@@ -157,6 +195,10 @@ const MODEL_FILES = [
   ...new Set([
     ...[...ISLAND_VARIANTS, LARGE_ISLAND]
       .flatMap((island) => island.pieces.map((piece) => piece.file)),
+    ...STRUCTURE_ISLANDS.flatMap((island) => island.pieces.map((piece) => piece.file)),
+    STRUCTURE_PLATFORM_FILE,
+    ...Object.values(EXISTING_STRUCTURE_LAYOUTS).map(({ file }) => file),
+    ...STRUCTURE_ISLANDS.map(({ structure }) => structure.file),
     BARREL_MODEL_FILE,
   ]),
 ]
@@ -506,6 +548,9 @@ export default defineComponent({
             island: LARGE_ISLAND,
             center: LARGE_ISLAND_PLACEMENT,
           })
+          for (const { center, ...island } of STRUCTURE_ISLANDS) {
+            placedIslands.push({ island, center })
+          }
 
           for (const [islandIndex, { island, center }] of placedIslands.entries()) {
             const islandScale = randomBetween(island.scale[0], island.scale[1])
@@ -516,6 +561,7 @@ export default defineComponent({
             const baseSurfaces = []
             const obstacleHulls = []
             const rockHulls = []
+            const treeClearances = []
 
             for (const piece of island.pieces) {
               const [localX, localZ] = piece.position
@@ -541,6 +587,12 @@ export default defineComponent({
                 const worldHull = transformHull(hull, position, localScale, rotation)
                 obstacleHulls.push(worldHull)
                 rockHulls.push(worldHull)
+              } else if (piece.file.startsWith('vegetation/palm-')) {
+                treeClearances.push({
+                  x: position[0],
+                  z: position[1],
+                  radius: localScale * 0.45,
+                })
               }
               instancesByFile.get(piece.file).push({
                 position,
@@ -589,6 +641,78 @@ export default defineComponent({
                 })
                 obstacleHulls.push(hull)
                 break
+              }
+            }
+
+            const structureLayout = island.structure ?? EXISTING_STRUCTURE_LAYOUTS[island.name]
+            if (structureLayout) {
+              const [localX, localZ] = structureLayout.position
+              const position = [
+                center.x + (localX * cosine + localZ * sine) * islandScale,
+                center.z + (-localX * sine + localZ * cosine) * islandScale,
+              ]
+              const scale = structureLayout.scale * islandScale
+              const rotation = islandRotation + randomBetween(-0.12, 0.12)
+              const platformHull = transformHull(
+                hulls.get(STRUCTURE_PLATFORM_FILE),
+                position,
+                scale,
+                rotation,
+              )
+              const structureHull = transformHull(
+                hulls.get(structureLayout.file),
+                position,
+                scale,
+                rotation,
+              )
+              const assemblyHull = convexHull([...platformHull, ...structureHull])
+              const support = baseSurfaces.find((surface) => (
+                assemblyHull.every((point) => isPointInsidePolygon(point, surface.vertices))
+              ))
+              const structureRadius = Math.max(
+                ...assemblyHull.map((point) => Math.hypot(
+                  point.x - position[0],
+                  point.z - position[1],
+                )),
+              )
+              const overlapsTree = treeClearances.some((tree) => (
+                Math.hypot(position[0] - tree.x, position[1] - tree.z)
+                  < structureRadius + tree.radius + 0.25
+              ))
+              if (
+                support
+                && !overlapsTree
+                && !obstacleHulls.some((obstacle) => (
+                  polygonsWithinDistance(assemblyHull, obstacle, 0.35)
+                ))
+              ) {
+                const groundY = sampleGroundHeight(
+                  support,
+                  position[0],
+                  position[1],
+                  groundRaycaster,
+                  groundRayOrigin,
+                  groundRayDirection,
+                )
+                if (groundY !== null) {
+                  const platformBounds = new THREE.Box3().setFromObject(
+                    models.get(STRUCTURE_PLATFORM_FILE),
+                  )
+                  instancesByFile.get(STRUCTURE_PLATFORM_FILE).push({
+                    position,
+                    scale,
+                    rotation,
+                    bottomOffset: groundY - MAX_WAVE_HEIGHT,
+                  })
+                  instancesByFile.get(structureLayout.file).push({
+                    position,
+                    scale,
+                    rotation,
+                    bottomOffset: groundY
+                      + (platformBounds.max.y - platformBounds.min.y) * scale
+                      - MAX_WAVE_HEIGHT,
+                  })
+                }
               }
             }
 
