@@ -296,6 +296,42 @@ export default defineComponent({
           buoy.position.z + collisionDirection.z * pushDistance,
         )
       }
+
+      const repositionBarrel = runtime.repositionBarrel.value
+      for (const barrel of runtime.barrels.value) {
+        const dx = barrel.position.x - boat.position.x
+        const dz = barrel.position.z - boat.position.z
+        const distanceSquared = dx * dx + dz * dz
+        const collisionDistance = (boat.userData.collisionRadius ?? 1.5)
+          + (barrel.userData.collisionRadius ?? 0.75)
+
+        if (
+          !repositionBarrel
+          || Math.abs(speed) < 0.25
+          || distanceSquared >= collisionDistance ** 2
+        ) {
+          continue
+        }
+
+        collisionDirection.set(dx, 0, dz)
+        if (collisionDirection.lengthSq() < 1e-6) {
+          collisionDirection.set(0, 0, -1)
+            .applyQuaternion(boat.quaternion)
+            .setY(0)
+            .normalize()
+          if (speed < 0) collisionDirection.negate()
+        } else {
+          collisionDirection.normalize()
+        }
+
+        const distance = Math.sqrt(distanceSquared)
+        const pushDistance = collisionDistance - distance + Math.abs(speed) * delta + 0.1
+        repositionBarrel(
+          barrel,
+          barrel.position.x + collisionDirection.x * pushDistance,
+          barrel.position.z + collisionDirection.z * pushDistance,
+        )
+      }
     }
 
     onMounted(() => {

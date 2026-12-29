@@ -105,6 +105,16 @@ const ISLAND_PLACEMENTS = [
 
 const LARGE_ISLAND_PLACEMENT = { x: 100, z: -68 }
 
+const BARREL_MODEL_FILE = 'misc/barrel.glb'
+const BARREL_ISLAND_INDICES = new Set([0, 2, 5, 8, 10])
+const ISLAND_BARREL_POSITIONS = {
+  sandbar: [[0.4, 3.5], [-0.2, 2.2]],
+  rocky: [[-1.25, 0.9], [0, -1.4]],
+  lush: [[0.2, -1], [0.5, 1.4]],
+  mixed: [[0.25, 2.9], [-0.3, -1]],
+  outcrop: [[-0.8, 1], [1.6, -0.8]],
+}
+
 const OCEAN_ROCK_PLACEMENTS = [
   { file: 'rocks/rocks-sand-a.glb', position: [34, -42], scale: 1.7 },
   { file: 'rocks/rocks-b.glb', position: [47, -51], scale: 1.55 },
@@ -144,10 +154,11 @@ const OCEAN_ROCK_CLEARANCE = 12
 const START_CLEARANCE = 32
 
 const MODEL_FILES = [
-  ...new Set(
-    [...ISLAND_VARIANTS, LARGE_ISLAND]
+  ...new Set([
+    ...[...ISLAND_VARIANTS, LARGE_ISLAND]
       .flatMap((island) => island.pieces.map((piece) => piece.file)),
-  ),
+    BARREL_MODEL_FILE,
+  ]),
 ]
 
 function randomBetween(min, max) {
@@ -274,6 +285,24 @@ function transformHull(hull, position, scale, rotation) {
   }))
 }
 
+function sampleGroundHeight(surface, x, z, raycaster, origin, down) {
+  const bounds = new THREE.Box3().setFromObject(surface.model)
+  const instance = new THREE.Group()
+  instance.position.set(
+    surface.position[0],
+    MAX_WAVE_HEIGHT + STATIC_CLEARANCE - bounds.min.y * surface.scale,
+    surface.position[1],
+  )
+  instance.rotation.y = surface.rotation
+  instance.scale.setScalar(surface.scale)
+  instance.add(surface.model.clone(true))
+  instance.updateMatrixWorld(true)
+
+  origin.set(x, instance.position.y + 10, z)
+  raycaster.set(origin, down)
+  return raycaster.intersectObject(instance, true)[0]?.point.y ?? null
+}
+
 function pointSegmentDistanceSquared(point, start, end) {
   const edgeX = end.x - start.x
   const edgeZ = end.z - start.z
@@ -395,6 +424,9 @@ export default defineComponent({
   setup(props, { emit }) {
     const { runtime } = props
     const up = new THREE.Vector3(0, 1, 0)
+    const groundRaycaster = new THREE.Raycaster()
+    const groundRayOrigin = new THREE.Vector3()
+    const groundRayDirection = new THREE.Vector3(0, -1, 0)
     let debugObjects = []
 
     watch(
@@ -475,12 +507,14 @@ export default defineComponent({
             center: LARGE_ISLAND_PLACEMENT,
           })
 
-          for (const { island, center } of placedIslands) {
+          for (const [islandIndex, { island, center }] of placedIslands.entries()) {
             const islandScale = randomBetween(island.scale[0], island.scale[1])
             const islandRotation = randomBetween(-Math.PI, Math.PI)
             const cosine = Math.cos(islandRotation)
             const sine = Math.sin(islandRotation)
             const basePoints = []
+            const baseSurfaces = []
+            const obstacleHulls = []
             const rockHulls = []
 
             for (const piece of island.pieces) {
@@ -494,15 +528,68 @@ export default defineComponent({
                 + randomBetween(-0.2, 0.2)
               const hull = hulls.get(piece.file)
               if (piece.file.startsWith('vegetation/patch-')) {
-                basePoints.push(...transformHull(hull, position, localScale, rotation))
+                const worldHull = transformHull(hull, position, localScale, rotation)
+                basePoints.push(...worldHull)
+                baseSurfaces.push({
+                  vertices: worldHull,
+                  model: models.get(piece.file),
+                  position,
+                  scale: localScale,
+                  rotation,
+                })
               } else if (piece.file.startsWith('rocks/')) {
-                rockHulls.push(transformHull(hull, position, localScale, rotation))
+                const worldHull = transformHull(hull, position, localScale, rotation)
+                obstacleHulls.push(worldHull)
+                rockHulls.push(worldHull)
               }
               instancesByFile.get(piece.file).push({
                 position,
                 scale: localScale,
                 rotation,
               })
+            }
+
+            if (BARREL_ISLAND_INDICES.has(islandIndex)) {
+              for (const [localX, localZ] of ISLAND_BARREL_POSITIONS[island.name] ?? []) {
+                const position = [
+                  center.x + (localX * cosine + localZ * sine) * islandScale,
+                  center.z + (-localX * sine + localZ * cosine) * islandScale,
+                ]
+                const scale = 0.55 * randomBetween(0.9, 1.1)
+                const rotation = randomBetween(-Math.PI, Math.PI)
+                const hull = transformHull(
+                  hulls.get(BARREL_MODEL_FILE),
+                  position,
+                  scale,
+                  rotation,
+                )
+                const support = baseSurfaces.find((surface) => (
+                  hull.every((point) => isPointInsidePolygon(point, surface.vertices))
+                ))
+                if (
+                  !support
+                  || obstacleHulls.some((obstacle) => polygonsWithinDistance(hull, obstacle, 0.25))
+                ) continue
+
+                const groundY = sampleGroundHeight(
+                  support,
+                  position[0],
+                  position[1],
+                  groundRaycaster,
+                  groundRayOrigin,
+                  groundRayDirection,
+                )
+                if (groundY === null) continue
+
+                instancesByFile.get(BARREL_MODEL_FILE).push({
+                  position,
+                  scale,
+                  rotation,
+                  bottomOffset: groundY - MAX_WAVE_HEIGHT,
+                })
+                obstacleHulls.push(hull)
+                break
+              }
             }
 
             addCollider(

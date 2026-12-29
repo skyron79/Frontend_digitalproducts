@@ -2,7 +2,12 @@ import { defineComponent, watch } from 'vue'
 import * as THREE from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { publicAsset } from '../assets.ts'
-import { disposeModel, getHorizontalCollisionRadius } from './modelUtils.js'
+import {
+  disposeModel,
+  getHorizontalCollisionRadius,
+  isClearOfIslandColliders,
+  isClearOfShips,
+} from './modelUtils.js'
 
 const BUOY_PLACEMENTS = [
   { file: 'buoy.glb', x: 0, z: -160, scale: 1.1 },
@@ -33,90 +38,6 @@ const up = new THREE.Vector3(0, 1, 0)
 
 function randomBetween(min, max) {
   return min + Math.random() * (max - min)
-}
-
-function pointSegmentDistanceSquared(point, start, end) {
-  const edgeX = end.x - start.x
-  const edgeZ = end.z - start.z
-  const edgeLengthSquared = edgeX * edgeX + edgeZ * edgeZ
-  const projection = edgeLengthSquared === 0
-    ? 0
-    : THREE.MathUtils.clamp(
-      ((point.x - start.x) * edgeX + (point.z - start.z) * edgeZ)
-        / edgeLengthSquared,
-      0,
-      1,
-    )
-  const distanceX = point.x - (start.x + edgeX * projection)
-  const distanceZ = point.z - (start.z + edgeZ * projection)
-  return distanceX * distanceX + distanceZ * distanceZ
-}
-
-function isPointInsidePolygon(point, vertices) {
-  let inside = false
-  for (let index = 0, previous = vertices.length - 1; index < vertices.length; previous = index, index += 1) {
-    const currentVertex = vertices[index]
-    const previousVertex = vertices[previous]
-    const crosses = (currentVertex.z > point.z) !== (previousVertex.z > point.z)
-      && point.x < (previousVertex.x - currentVertex.x)
-        * (point.z - currentVertex.z)
-        / (previousVertex.z - currentVertex.z)
-        + currentVertex.x
-    if (crosses) inside = !inside
-  }
-  return inside
-}
-
-function isClearOfIslandColliders(position, radius, colliders) {
-  const requiredDistance = radius + BUOY_CLEARANCE
-  const requiredDistanceSquared = requiredDistance * requiredDistance
-  for (const collider of colliders) {
-    if (collider.type !== 'polygon') continue
-    const nearestX = THREE.MathUtils.clamp(position.x, collider.minX, collider.maxX)
-    const nearestZ = THREE.MathUtils.clamp(position.z, collider.minZ, collider.maxZ)
-    const boundsDistanceX = position.x - nearestX
-    const boundsDistanceZ = position.z - nearestZ
-    if (boundsDistanceX ** 2 + boundsDistanceZ ** 2 >= requiredDistanceSquared) continue
-    if (isPointInsidePolygon(position, collider.vertices)) return false
-
-    let distanceSquared = Infinity
-    for (let index = 0; index < collider.vertices.length; index += 1) {
-      const start = collider.vertices[index]
-      const end = collider.vertices[(index + 1) % collider.vertices.length]
-      distanceSquared = Math.min(
-        distanceSquared,
-        pointSegmentDistanceSquared(position, start, end),
-      )
-    }
-    if (distanceSquared < requiredDistanceSquared) return false
-  }
-  return true
-}
-
-function isClearOfShips(position, radius, colliders) {
-  const requiredDistance = radius + BUOY_CLEARANCE
-  for (const collider of colliders) {
-    const dx = position.x - collider.x
-    const dz = position.z - collider.z
-    const cosine = Math.cos(collider.rotation)
-    const sine = Math.sin(collider.rotation)
-    const localX = cosine * dx - sine * dz
-    const localZ = sine * dx + cosine * dz
-    const nearestX = THREE.MathUtils.clamp(
-      localX,
-      -collider.halfWidthX,
-      collider.halfWidthX,
-    )
-    const nearestZ = THREE.MathUtils.clamp(
-      localZ,
-      -collider.halfWidthZ,
-      collider.halfWidthZ,
-    )
-    const distanceX = localX - nearestX
-    const distanceZ = localZ - nearestZ
-    if (distanceX ** 2 + distanceZ ** 2 < requiredDistance ** 2) return false
-  }
-  return true
 }
 
 export default defineComponent({
@@ -217,8 +138,18 @@ export default defineComponent({
             object.add(models.get(placement.file).clone(true))
             object.userData.collisionRadius = getHorizontalCollisionRadius(object)
             if (
-              !isClearOfIslandColliders(position, object.userData.collisionRadius, islandColliders)
-              || !isClearOfShips(position, object.userData.collisionRadius, shipColliders)
+              !isClearOfIslandColliders(
+                position,
+                object.userData.collisionRadius,
+                islandColliders,
+                BUOY_CLEARANCE,
+              )
+              || !isClearOfShips(
+                position,
+                object.userData.collisionRadius,
+                shipColliders,
+                BUOY_CLEARANCE,
+              )
               || acceptedPositions.some((accepted) => (
                 position.distanceTo(accepted.position)
                   < object.userData.collisionRadius

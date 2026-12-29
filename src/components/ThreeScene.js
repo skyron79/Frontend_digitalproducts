@@ -4,6 +4,7 @@ import BoatControls from './BoatControls.js'
 import BoatLoader from './BoatLoader.js'
 import BottleLoader from './BottleLoader.js'
 import BuoyLoader from './BuoyLoader.js'
+import BarrelLoader from './BarrelLoader.js'
 import CameraControls from './CameraControls.js'
 import { createDayCycle } from './DayCycle.js'
 import { createMessageBottleController } from './messageBottleController.js'
@@ -41,11 +42,13 @@ export default defineComponent({
       boat: shallowRef(null),
       bottles: shallowRef([]),
       buoys: shallowRef([]),
+      barrels: shallowRef([]),
       islandColliders: shallowRef([]),
       showIslandColliders: shallowRef(false),
       shipColliders: shallowRef([]),
       repositionBottle: shallowRef(null),
       repositionBuoy: shallowRef(null),
+      repositionBarrel: shallowRef(null),
       sinkBottle: shallowRef(null),
       onBottleRead: shallowRef((message) => {
         if (!nearbyAdvice.value && !selectedAdvice.value) {
@@ -57,6 +60,7 @@ export default defineComponent({
       updateBoat: shallowRef(null),
       updateBottles: shallowRef(null),
       updateBuoys: shallowRef(null),
+      updateBarrels: shallowRef(null),
       updateShips: shallowRef(null),
       updateCamera: shallowRef(null),
       forwardSpeed: shallowRef(0),
@@ -253,6 +257,7 @@ export default defineComponent({
         updateObjectCulling(runtime.boat.value)
         for (const bottle of runtime.bottles.value) updateObjectCulling(bottle)
         for (const buoy of runtime.buoys.value) updateObjectCulling(buoy)
+        for (const barrel of runtime.barrels.value) updateObjectCulling(barrel)
       }
 
       cleanup = () => {
@@ -376,6 +381,7 @@ export default defineComponent({
           )
           runtime.updateBottles.value?.(time / 1000)
           runtime.updateBuoys.value?.(time / 1000)
+          runtime.updateBarrels.value?.(time / 1000)
           camera.updateMatrixWorld()
           updateNearbyCulling()
           renderer.render(scene, camera)
@@ -430,6 +436,10 @@ export default defineComponent({
       h(BuoyLoader, {
         runtime,
         onError: (error) => handleModelLoadError('buoys', error),
+      }),
+      h(BarrelLoader, {
+        runtime,
+        onError: (error) => handleModelLoadError('barrels', error),
       }),
       h(BoatControls, {
         runtime,
