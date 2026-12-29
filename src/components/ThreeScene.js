@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu'
 import BoatControls from './BoatControls.js'
 import BoatLoader from './BoatLoader.js'
 import BottleLoader from './BottleLoader.js'
+import BuoyLoader from './BuoyLoader.js'
 import CameraControls from './CameraControls.js'
 import { createDayCycle } from './DayCycle.js'
 import { createMessageBottleController } from './messageBottleController.js'
@@ -39,10 +40,12 @@ export default defineComponent({
       camera: shallowRef(null),
       boat: shallowRef(null),
       bottles: shallowRef([]),
+      buoys: shallowRef([]),
       islandColliders: shallowRef([]),
       showIslandColliders: shallowRef(false),
       shipColliders: shallowRef([]),
       repositionBottle: shallowRef(null),
+      repositionBuoy: shallowRef(null),
       sinkBottle: shallowRef(null),
       onBottleRead: shallowRef((message) => {
         if (!nearbyAdvice.value && !selectedAdvice.value) {
@@ -53,6 +56,7 @@ export default defineComponent({
       disposed: shallowRef(false),
       updateBoat: shallowRef(null),
       updateBottles: shallowRef(null),
+      updateBuoys: shallowRef(null),
       updateShips: shallowRef(null),
       updateCamera: shallowRef(null),
       forwardSpeed: shallowRef(0),
@@ -248,6 +252,7 @@ export default defineComponent({
 
         updateObjectCulling(runtime.boat.value)
         for (const bottle of runtime.bottles.value) updateObjectCulling(bottle)
+        for (const buoy of runtime.buoys.value) updateObjectCulling(buoy)
       }
 
       cleanup = () => {
@@ -370,6 +375,7 @@ export default defineComponent({
             THREE.MathUtils.lerp(1, 0.4, night),
           )
           runtime.updateBottles.value?.(time / 1000)
+          runtime.updateBuoys.value?.(time / 1000)
           camera.updateMatrixWorld()
           updateNearbyCulling()
           renderer.render(scene, camera)
@@ -420,6 +426,10 @@ export default defineComponent({
         runtime,
         messages: approvedMessages.value,
         onError: (error) => handleModelLoadError('bottle', error),
+      }),
+      h(BuoyLoader, {
+        runtime,
+        onError: (error) => handleModelLoadError('buoys', error),
       }),
       h(BoatControls, {
         runtime,

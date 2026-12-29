@@ -260,6 +260,42 @@ export default defineComponent({
         )
         bottle.userData.collisionArmed = false
       }
+
+      const repositionBuoy = runtime.repositionBuoy.value
+      for (const buoy of runtime.buoys.value) {
+        const dx = buoy.position.x - boat.position.x
+        const dz = buoy.position.z - boat.position.z
+        const distanceSquared = dx * dx + dz * dz
+        const collisionDistance = (boat.userData.collisionRadius ?? 1.5)
+          + (buoy.userData.collisionRadius ?? 0.5)
+
+        if (
+          !repositionBuoy
+          || Math.abs(speed) < 0.25
+          || distanceSquared >= collisionDistance ** 2
+        ) {
+          continue
+        }
+
+        collisionDirection.set(dx, 0, dz)
+        if (collisionDirection.lengthSq() < 1e-6) {
+          collisionDirection.set(0, 0, -1)
+            .applyQuaternion(boat.quaternion)
+            .setY(0)
+            .normalize()
+          if (speed < 0) collisionDirection.negate()
+        } else {
+          collisionDirection.normalize()
+        }
+
+        const distance = Math.sqrt(distanceSquared)
+        const pushDistance = collisionDistance - distance + Math.abs(speed) * delta + 0.1
+        repositionBuoy(
+          buoy,
+          buoy.position.x + collisionDirection.x * pushDistance,
+          buoy.position.z + collisionDirection.z * pushDistance,
+        )
+      }
     }
 
     onMounted(() => {

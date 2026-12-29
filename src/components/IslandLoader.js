@@ -105,6 +105,44 @@ const ISLAND_PLACEMENTS = [
 
 const LARGE_ISLAND_PLACEMENT = { x: 100, z: -68 }
 
+const OCEAN_ROCK_PLACEMENTS = [
+  { file: 'rocks/rocks-sand-a.glb', position: [34, -42], scale: 1.7 },
+  { file: 'rocks/rocks-b.glb', position: [47, -51], scale: 1.55 },
+  { file: 'rocks/rocks-sand-b.glb', position: [-40, -48], scale: 1.75 },
+  { file: 'rocks/rocks-c.glb', position: [-54, -37], scale: 1.6 },
+  { file: 'rocks/rocks-sand-c.glb', position: [0, 52], scale: 1.75 },
+  { file: 'rocks/rocks-a.glb', position: [15, 68], scale: 1.6 },
+  { file: 'rocks/rocks-sand-a.glb', position: [65, -5], scale: 1.65 },
+  { file: 'rocks/rocks-sand-b.glb', position: [-80, 15], scale: 1.7 },
+  { file: 'rocks/rocks-sand-c.glb', position: [-15, 95], scale: 1.7 },
+  { file: 'rocks/rocks-b.glb', position: [-25, 113], scale: 1.6 },
+  { file: 'rocks/rocks-a.glb', position: [174, -86], scale: 1.9 },
+  { file: 'rocks/rocks-b.glb', position: [190, -80], scale: 1.65 },
+  { file: 'rocks/rocks-c.glb', position: [161, -69], scale: 1.7 },
+  { file: 'rocks/rocks-a.glb', position: [188, 34], scale: 1.9 },
+  { file: 'rocks/rocks-b.glb', position: [207, 47], scale: 1.6 },
+  { file: 'rocks/rocks-c.glb', position: [4, 165], scale: 1.8 },
+  { file: 'rocks/rocks-a.glb', position: [-15, 180], scale: 1.65 },
+  { file: 'rocks/rocks-b.glb', position: [-170, 72], scale: 1.8 },
+  { file: 'rocks/rocks-c.glb', position: [-151, 91], scale: 1.6 },
+  { file: 'rocks/rocks-a.glb', position: [-176, -76], scale: 1.8 },
+  { file: 'rocks/rocks-b.glb', position: [142, -207], scale: 1.75 },
+  { file: 'rocks/rocks-c.glb', position: [199, -48], scale: 1.7 },
+]
+
+const SHIP_CLEARANCE_ZONES = [
+  { x: -190, z: -165, radius: 32 },
+  { x: 0, z: -245, radius: 32 },
+  { x: 190, z: -165, radius: 32 },
+  { x: -220, z: 120, radius: 32 },
+  { x: 100, z: -70, radius: 32 },
+  { x: 220, z: 120, radius: 32 },
+]
+
+const OCEAN_ROCK_SUBMERGENCE = 0.5
+const OCEAN_ROCK_CLEARANCE = 12
+const START_CLEARANCE = 32
+
 const MODEL_FILES = [
   ...new Set(
     [...ISLAND_VARIANTS, LARGE_ISLAND]
@@ -207,7 +245,8 @@ function addInstances(model, instances, scene, sceneObjects, up) {
 
     for (const [index, instance] of instances.entries()) {
       const [x, z] = instance.position
-      const y = MAX_WAVE_HEIGHT + STATIC_CLEARANCE
+      const bottomOffset = instance.bottomOffset ?? STATIC_CLEARANCE
+      const y = MAX_WAVE_HEIGHT + bottomOffset
         - bounds.min.y * instance.scale
       position.set(x, y, z)
       scale.setScalar(instance.scale)
@@ -233,6 +272,86 @@ function transformHull(hull, position, scale, rotation) {
     x: position[0] + (point.x * cosine + point.z * sine) * scale,
     z: position[1] + (-point.x * sine + point.z * cosine) * scale,
   }))
+}
+
+function pointSegmentDistanceSquared(point, start, end) {
+  const edgeX = end.x - start.x
+  const edgeZ = end.z - start.z
+  const edgeLengthSquared = edgeX * edgeX + edgeZ * edgeZ
+  const projection = edgeLengthSquared === 0
+    ? 0
+    : THREE.MathUtils.clamp(
+      ((point.x - start.x) * edgeX + (point.z - start.z) * edgeZ)
+        / edgeLengthSquared,
+      0,
+      1,
+    )
+  const distanceX = point.x - (start.x + edgeX * projection)
+  const distanceZ = point.z - (start.z + edgeZ * projection)
+  return distanceX * distanceX + distanceZ * distanceZ
+}
+
+function isPointInsidePolygon(point, vertices) {
+  let inside = false
+  for (let index = 0, previous = vertices.length - 1; index < vertices.length; previous = index, index += 1) {
+    const currentVertex = vertices[index]
+    const previousVertex = vertices[previous]
+    const crosses = (currentVertex.z > point.z) !== (previousVertex.z > point.z)
+      && point.x < (previousVertex.x - currentVertex.x)
+        * (point.z - currentVertex.z)
+        / (previousVertex.z - currentVertex.z)
+        + currentVertex.x
+    if (crosses) inside = !inside
+  }
+  return inside
+}
+
+function segmentsIntersect(firstStart, firstEnd, secondStart, secondEnd) {
+  const cross = (origin, first, second) => (
+    (first.x - origin.x) * (second.z - origin.z)
+      - (first.z - origin.z) * (second.x - origin.x)
+  )
+  const onSegment = (start, point, end) => (
+    point.x >= Math.min(start.x, end.x) - 1e-8
+    && point.x <= Math.max(start.x, end.x) + 1e-8
+    && point.z >= Math.min(start.z, end.z) - 1e-8
+    && point.z <= Math.max(start.z, end.z) + 1e-8
+  )
+  const firstSide = cross(firstStart, firstEnd, secondStart)
+  const secondSide = cross(firstStart, firstEnd, secondEnd)
+  const thirdSide = cross(secondStart, secondEnd, firstStart)
+  const fourthSide = cross(secondStart, secondEnd, firstEnd)
+  if (Math.abs(firstSide) <= 1e-8 && onSegment(firstStart, secondStart, firstEnd)) return true
+  if (Math.abs(secondSide) <= 1e-8 && onSegment(firstStart, secondEnd, firstEnd)) return true
+  if (Math.abs(thirdSide) <= 1e-8 && onSegment(secondStart, firstStart, secondEnd)) return true
+  if (Math.abs(fourthSide) <= 1e-8 && onSegment(secondStart, firstEnd, secondEnd)) return true
+  return (
+    (firstSide > 0 && secondSide < 0 || firstSide < 0 && secondSide > 0)
+    && (thirdSide > 0 && fourthSide < 0 || thirdSide < 0 && fourthSide > 0)
+  )
+}
+
+function polygonsWithinDistance(first, second, clearance) {
+  if (
+    isPointInsidePolygon(first[0], second)
+    || isPointInsidePolygon(second[0], first)
+  ) return true
+
+  const clearanceSquared = clearance * clearance
+  for (let firstIndex = 0; firstIndex < first.length; firstIndex += 1) {
+    const firstStart = first[firstIndex]
+    const firstEnd = first[(firstIndex + 1) % first.length]
+    for (let secondIndex = 0; secondIndex < second.length; secondIndex += 1) {
+      const secondStart = second[secondIndex]
+      const secondEnd = second[(secondIndex + 1) % second.length]
+      if (segmentsIntersect(firstStart, firstEnd, secondStart, secondEnd)) return true
+      if (
+        pointSegmentDistanceSquared(firstStart, secondStart, secondEnd) <= clearanceSquared
+        || pointSegmentDistanceSquared(secondStart, firstStart, firstEnd) <= clearanceSquared
+      ) return true
+    }
+  }
+  return false
 }
 
 function addCollider(vertices, colliders, debugObjects, debugVisible) {
@@ -400,6 +519,56 @@ export default defineComponent({
                 runtime.showIslandColliders.value,
               )
             }
+          }
+
+          const islandColliderCount = islandColliders.length
+          const shipHulls = SHIP_CLEARANCE_ZONES.map(({ x, z, radius }) => (
+            Array.from({ length: 16 }, (_, index) => {
+              const angle = (index / 16) * Math.PI * 2
+              return {
+                x: x + Math.cos(angle) * radius,
+                z: z + Math.sin(angle) * radius,
+              }
+            })
+          ))
+          for (const rock of OCEAN_ROCK_PLACEMENTS) {
+            const scale = rock.scale * randomBetween(0.9, 1.1)
+            const rotation = randomBetween(-Math.PI, Math.PI)
+            const hull = transformHull(
+              hulls.get(rock.file),
+              rock.position,
+              scale,
+              rotation,
+            )
+            if (hull.length < 3) {
+              throw new Error(`Unable to build a collision hull for ${rock.file}.`)
+            }
+            const isNearStart = Math.hypot(rock.position[0], rock.position[1] + 10)
+              < START_CLEARANCE
+            const overlapsIsland = islandColliders.slice(0, islandColliderCount).some((collider) => (
+              collider.type === 'polygon'
+              && polygonsWithinDistance(hull, collider.vertices, OCEAN_ROCK_CLEARANCE)
+            ))
+            const overlapsRock = islandColliders.slice(islandColliderCount).some((collider) => (
+              polygonsWithinDistance(hull, collider.vertices, 2)
+            ))
+            const overlapsShip = shipHulls.some((shipHull) => (
+              polygonsWithinDistance(hull, shipHull, OCEAN_ROCK_CLEARANCE)
+            ))
+            if (isNearStart || overlapsIsland || overlapsRock || overlapsShip) continue
+
+            instancesByFile.get(rock.file).push({
+              position: rock.position,
+              scale,
+              rotation,
+              bottomOffset: -OCEAN_ROCK_SUBMERGENCE,
+            })
+            addCollider(
+              hull,
+              islandColliders,
+              debugObjects,
+              runtime.showIslandColliders.value,
+            )
           }
 
           for (const [file, instances] of instancesByFile) {
