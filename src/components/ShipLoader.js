@@ -14,7 +14,7 @@ const SHIP_PLACEMENTS = [
   { file: 'ship-large.glb', x: 0, z: -245, heading: 1.1 },
   { file: 'ship-pirate-medium.glb', x: 190, z: -165, heading: 2.1 },
   { file: 'ship-medium.glb', x: -220, z: 120, heading: 0.8 },
-  { file: 'ship-pirate-small.glb', x: 100, z: -70, heading: 0 },
+  { file: 'ship-pirate-small.glb', x: 145, z: -120, heading: 0 },
   { file: 'ship-small.glb', x: 220, z: 120, heading: 2.6 },
 ]
 

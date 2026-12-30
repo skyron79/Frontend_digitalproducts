@@ -62,6 +62,7 @@ export default defineComponent({
       updateBuoys: shallowRef(null),
       updateBarrels: shallowRef(null),
       updateShips: shallowRef(null),
+      updateRowboats: shallowRef(null),
       updateCamera: shallowRef(null),
       forwardSpeed: shallowRef(0),
       wakeCurvature: shallowRef(0),
@@ -331,6 +332,7 @@ export default defineComponent({
 
           runtime.updateBoat.value?.(delta, elapsed)
           runtime.updateShips.value?.(time / 1000)
+          runtime.updateRowboats.value?.(time / 1000)
           runtime.updateCamera.value?.()
           const boat = runtime.boat.value
           if (boat) {

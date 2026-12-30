@@ -101,6 +101,19 @@ const ISLAND_PLACEMENTS = [
   { x: -48, z: -121 },
   { x: 19, z: -92 },
   { x: 65, z: -155 },
+  { x: 0, z: -175 },
+  { x: -250, z: -40 },
+  { x: -100, z: 210 },
+  { x: 210, z: 250 },
+  { x: 320, z: 0 },
+  { x: 0, z: -340 },
+  { x: -330, z: -200 },
+  { x: 0, z: 300 },
+  { x: -100, z: -180 },
+  { x: -185, z: -250 },
+  { x: -290, z: -285 },
+  { x: -345, z: -35 },
+  { x: -90, z: -35, scale: [0.85, 1.05] },
 ]
 
 const LARGE_ISLAND_PLACEMENT = { x: 100, z: -68 }
@@ -144,7 +157,7 @@ const STRUCTURE_ISLANDS = [
 ]
 
 const BARREL_MODEL_FILE = 'misc/barrel.glb'
-const BARREL_ISLAND_INDICES = new Set([0, 2, 5, 8, 10])
+const BARREL_ISLAND_INDICES = new Set([0, 2, 5, 8, 10, 12, 15, 17, 19, 21])
 const ISLAND_BARREL_POSITIONS = {
   sandbar: [[0.4, 3.5], [-0.2, 2.2]],
   rocky: [[-1.25, 0.9], [0, -1.4]],
@@ -183,7 +196,7 @@ const SHIP_CLEARANCE_ZONES = [
   { x: 0, z: -245, radius: 32 },
   { x: 190, z: -165, radius: 32 },
   { x: -220, z: 120, radius: 32 },
-  { x: 100, z: -70, radius: 32 },
+  { x: 145, z: -120, radius: 32 },
   { x: 220, z: 120, radius: 32 },
 ]
 
@@ -540,10 +553,15 @@ export default defineComponent({
             [...models.keys()].map((file) => [file, []]),
           )
 
-          const placedIslands = getIslandVariants().map((island, index) => ({
-            island,
-            center: ISLAND_PLACEMENTS[index],
-          }))
+          const placedIslands = getIslandVariants().map((island, index) => {
+            const placement = ISLAND_PLACEMENTS[index]
+            return {
+              island: placement.scale
+                ? { ...island, scale: placement.scale }
+                : island,
+              center: placement,
+            }
+          })
           placedIslands.push({
             island: LARGE_ISLAND,
             center: LARGE_ISLAND_PLACEMENT,
