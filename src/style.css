@@ -48,6 +48,15 @@ canvas {
   pointer-events: none;
 }
 
+.scene-write-advice-button {
+  position: absolute;
+  z-index: 1;
+  top: 1.5em;
+  right: 1.5em;
+  margin: 0;
+  box-shadow: 0 0.2em 0.75em rgb(0 13 27 / 30%);
+}
+
 .start-overlay {
   position: absolute;
   z-index: 2;
