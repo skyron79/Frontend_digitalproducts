@@ -3,10 +3,12 @@ import * as THREE from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { publicAsset } from '../assets.ts'
 import {
+  applyToonMaterial,
   disposeModel,
   getHorizontalCollisionRadius,
   isClearOfIslandColliders,
   isClearOfShips,
+  scalePropPosition,
 } from './modelUtils.js'
 
 const BUOY_PLACEMENTS = [
@@ -113,6 +115,7 @@ export default defineComponent({
           sourceModels.push(...loaded.map(({ model }) => model))
           const failed = results.find((result) => result.status === 'rejected')
           if (failed) throw failed.reason
+          for (const model of sourceModels) applyToonMaterial(model)
 
           const models = new Map(loaded.map(({ file, model }) => [file, model]))
           const modelBounds = new Map(
@@ -124,7 +127,8 @@ export default defineComponent({
           const acceptedPositions = []
           for (const placement of BUOY_PLACEMENTS) {
             const scale = placement.scale * randomBetween(0.9, 1.1)
-            const position = new THREE.Vector3(placement.x, 0, placement.z)
+            const scaledPosition = scalePropPosition(placement.x, placement.z)
+            const position = new THREE.Vector3(scaledPosition.x, 0, scaledPosition.z)
             if (position.distanceToSquared(new THREE.Vector3(
               START_POSITION.x,
               0,

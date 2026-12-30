@@ -3,7 +3,11 @@ import * as THREE from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { publicAsset } from '../assets.ts'
 import { WAVE_SETTINGS } from '../water/waveMotion.ts'
-import { disposeModel } from './modelUtils.js'
+import {
+  applyToonMaterial,
+  disposeModel,
+  scalePropPosition,
+} from './modelUtils.js'
 
 const STATIC_CLEARANCE = 0.22
 const MAX_WAVE_HEIGHT = WAVE_SETTINGS.first.height + WAVE_SETTINGS.second.height
@@ -546,6 +550,7 @@ export default defineComponent({
           if (failed) throw failed.reason
 
           const models = new Map(loaded.map(({ file, model }) => [file, model]))
+          for (const model of models.values()) applyToonMaterial(model)
           const hulls = new Map(
             loaded.map(({ file, model }) => [file, getHorizontalConvexHull(model)]),
           )
@@ -559,15 +564,21 @@ export default defineComponent({
               island: placement.scale
                 ? { ...island, scale: placement.scale }
                 : island,
-              center: placement,
+              center: scalePropPosition(placement.x, placement.z),
             }
           })
           placedIslands.push({
             island: LARGE_ISLAND,
-            center: LARGE_ISLAND_PLACEMENT,
+            center: scalePropPosition(
+              LARGE_ISLAND_PLACEMENT.x,
+              LARGE_ISLAND_PLACEMENT.z,
+            ),
           })
           for (const { center, ...island } of STRUCTURE_ISLANDS) {
-            placedIslands.push({ island, center })
+            placedIslands.push({
+              island,
+              center: scalePropPosition(center.x, center.z),
+            })
           }
 
           for (const [islandIndex, { island, center }] of placedIslands.entries()) {
@@ -751,28 +762,34 @@ export default defineComponent({
           }
 
           const islandColliderCount = islandColliders.length
-          const shipHulls = SHIP_CLEARANCE_ZONES.map(({ x, z, radius }) => (
-            Array.from({ length: 16 }, (_, index) => {
+          const shipHulls = SHIP_CLEARANCE_ZONES.map(({ x, z, radius }) => {
+            const center = scalePropPosition(x, z)
+            return Array.from({ length: 16 }, (_, index) => {
               const angle = (index / 16) * Math.PI * 2
               return {
-                x: x + Math.cos(angle) * radius,
-                z: z + Math.sin(angle) * radius,
+                x: center.x + Math.cos(angle) * radius,
+                z: center.z + Math.sin(angle) * radius,
               }
             })
-          ))
+          })
           for (const rock of OCEAN_ROCK_PLACEMENTS) {
+            const scaledPosition = scalePropPosition(
+              rock.position[0],
+              rock.position[1],
+            )
+            const position = [scaledPosition.x, scaledPosition.z]
             const scale = rock.scale * randomBetween(0.9, 1.1)
             const rotation = randomBetween(-Math.PI, Math.PI)
             const hull = transformHull(
               hulls.get(rock.file),
-              rock.position,
+              position,
               scale,
               rotation,
             )
             if (hull.length < 3) {
               throw new Error(`Unable to build a collision hull for ${rock.file}.`)
             }
-            const isNearStart = Math.hypot(rock.position[0], rock.position[1] + 10)
+            const isNearStart = Math.hypot(position[0], position[1] + 10)
               < START_CLEARANCE
             const overlapsIsland = islandColliders.slice(0, islandColliderCount).some((collider) => (
               collider.type === 'polygon'
@@ -787,7 +804,7 @@ export default defineComponent({
             if (isNearStart || overlapsIsland || overlapsRock || overlapsShip) continue
 
             instancesByFile.get(rock.file).push({
-              position: rock.position,
+              position,
               scale,
               rotation,
               bottomOffset: -OCEAN_ROCK_SUBMERGENCE,

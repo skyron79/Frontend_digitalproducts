@@ -2,7 +2,11 @@ import { defineComponent, onUnmounted, watch } from 'vue'
 import * as THREE from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { publicAsset } from '../assets.ts'
-import { disposeModel, getHorizontalCollisionRadius } from './modelUtils.js'
+import {
+  disposeModel,
+  getHorizontalCollisionRadius,
+  scalePropPosition,
+} from './modelUtils.js'
 
 const FLOAT_OFFSET = 0.45
 
@@ -93,7 +97,7 @@ export default defineComponent({
           }
 
           for (const [index, placement] of ROWBOAT_PLACEMENTS.entries()) {
-            const position = { x: placement.x, z: placement.z }
+            const position = scalePropPosition(placement.x, placement.z)
             const headingQuaternion = new THREE.Quaternion()
               .setFromAxisAngle(up, placement.heading)
             const rowboat = new THREE.Group()

@@ -14,7 +14,21 @@ function renderBranding() {
 }
 
 export function renderSceneOverlays(state, actions) {
-  const overlays = []
+  const overlays = [
+    h('label', { class: 'scene-volume-control' }, [
+      h('span', 'Volume'),
+      h('input', {
+        type: 'range',
+        min: 0,
+        max: 1,
+        step: 0.01,
+        value: state.volume,
+        'aria-label': 'Volume',
+        onInput: (event) => actions.setVolume(Number(event.target.value)),
+      }),
+      h('output', { 'aria-live': 'off' }, `${Math.round(state.volume * 100)}%`),
+    ]),
+  ]
 
   if (state.introVisible) {
     overlays.push(h('div', {

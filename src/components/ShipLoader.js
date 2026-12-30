@@ -3,8 +3,10 @@ import * as THREE from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { publicAsset } from '../assets.ts'
 import {
+  applyToonMaterial,
   disposeModel,
   getHorizontalCollisionBounds,
+  scalePropPosition,
 } from './modelUtils.js'
 
 const FLOAT_OFFSET = 0.45
@@ -86,15 +88,13 @@ export default defineComponent({
           sourceModels.push(...loaded.map(({ model }) => model))
           const failed = results.find((result) => result.status === 'rejected')
           if (failed) throw failed.reason
+          for (const model of sourceModels) applyToonMaterial(model)
 
           const models = new Map(loaded.map(({ file, model }) => [file, model]))
           for (const placement of SHIP_PLACEMENTS) {
             const model = models.get(placement.file)
             const bounds = getHorizontalCollisionBounds(model)
-            const position = {
-              x: placement.x,
-              z: placement.z,
-            }
+            const position = scalePropPosition(placement.x, placement.z)
             const heading = placement.heading
             const cosine = Math.cos(heading)
             const sine = Math.sin(heading)

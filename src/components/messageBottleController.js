@@ -1,7 +1,7 @@
 import { shallowRef } from 'vue'
 import { API_BASE_URL } from '../api.js'
 
-const MAX_VISIBLE_BOTTLES = 20
+const MAX_VISIBLE_BOTTLES = 25
 const READ_BOTTLE_IDS_KEY = 'readBottleMessageIds'
 
 export function createMessageBottleController(runtime) {

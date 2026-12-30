@@ -2,7 +2,11 @@ import { defineComponent, onUnmounted, watch } from 'vue'
 import * as THREE from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { publicAsset } from '../assets.ts'
-import { disposeModel, getHorizontalCollisionRadius } from './modelUtils.js'
+import {
+  disposeModel,
+  getHorizontalCollisionRadius,
+  resolveCircleCollisions,
+} from './modelUtils.js'
 
 const START_POSITION = new THREE.Vector3(2, 0, -10)
 const SINK_RISE_DURATION_SECONDS = 0.4
@@ -127,7 +131,7 @@ export default defineComponent({
 
           bottleModel = gltf.scene
           whitenBottleGlass(bottleModel)
-          for (const [index, message] of approvedMessages.entries()) {
+        for (const [index, message] of approvedMessages.entries()) {
             const text = (message.text || message.message).trim()
             const object = new THREE.Group()
             const position = getBottlePosition(index)
@@ -194,6 +198,7 @@ export default defineComponent({
             if (!sampleSurface) return
 
             const boat = runtime.boat.value
+            const floatingProps = [...runtime.buoys.value, ...runtime.barrels.value]
             for (const state of bottleStates) {
               const { object, position } = state
               if (state.moving) {
@@ -231,6 +236,7 @@ export default defineComponent({
                 state.sinkOffset = getSinkOffset(elapsed)
                 if (elapsed >= SINK_ANIMATION_DURATION) {
                   state.sinking = false
+                  object.userData.spawned = false
                   state.sinkResolve?.()
                   state.sinkResolve = null
                 }
@@ -261,6 +267,20 @@ export default defineComponent({
                     state.moveTarget.z += correctionZ
                   }
                 }
+              }
+
+              const correction = resolveCircleCollisions(
+                position,
+                object.userData.collisionRadius,
+                runtime.islandColliders.value,
+                runtime.shipColliders.value,
+                floatingProps,
+              )
+              if (state.moving && (correction.x !== 0 || correction.z !== 0)) {
+                state.moveStart.x += correction.x
+                state.moveStart.z += correction.z
+                state.moveTarget.x += correction.x
+                state.moveTarget.z += correction.z
               }
 
               sampleSurface(
