@@ -31,6 +31,7 @@ export default defineComponent({
     const choiceVisible = shallowRef(false)
     const adviceVisible = shallowRef(false)
     const adviceNotice = shallowRef('')
+    const adviceReturnToSailing = shallowRef(false)
     const nearbyAdvice = shallowRef(null)
     const nearbyAdviceCandidate = shallowRef(null)
     const selectedAdvice = shallowRef(null)
@@ -91,14 +92,19 @@ export default defineComponent({
       void loadApprovedMessages()
     }
 
-    const startWritingAdvice = () => {
+    const openAdviceForm = (returnToSailing) => {
       adviceNotice.value = ''
+      adviceReturnToSailing.value = returnToSailing
       choiceVisible.value = false
       adviceVisible.value = true
     }
 
+    const startWritingAdvice = () => openAdviceForm(false)
+    const startWritingAdviceFromSailing = () => openAdviceForm(true)
+
     const finishWritingAdvice = () => {
       adviceVisible.value = false
+      adviceReturnToSailing.value = false
       adviceNotice.value = 'Bedankt! Je advies verschijnt in de oceaan na goedkeuring.'
       void loadApprovedMessages()
       window.clearTimeout(adviceNoticeTimeout)
@@ -107,9 +113,10 @@ export default defineComponent({
       }, 6000)
     }
 
-    const returnToChoices = () => {
+    const returnFromAdvice = () => {
       adviceVisible.value = false
-      choiceVisible.value = true
+      choiceVisible.value = !adviceReturnToSailing.value
+      adviceReturnToSailing.value = false
     }
 
     const openNearbyAdvice = () => {
@@ -465,9 +472,10 @@ export default defineComponent({
       }, {
           start: startScene,
           writeAdvice: startWritingAdvice,
+          writeAdviceFromSailing: startWritingAdviceFromSailing,
           startSailing,
           handleChoiceKeydown,
-          returnToChoices,
+          returnFromAdvice,
           finishWritingAdvice,
           closeNearbyAdvice,
           openNearbyAdvice,

@@ -90,12 +90,17 @@ export function renderSceneOverlays(state, actions) {
 
   if (state.adviceVisible) {
     overlays.push(h(AdviceForm, {
-      onBack: actions.returnToChoices,
+      onBack: actions.returnFromAdvice,
       onSubmitted: actions.finishWritingAdvice,
     }))
   }
 
   if (!state.introVisible && !state.choiceVisible && !state.adviceVisible) {
+    overlays.push(h('button', {
+      class: 'start-button scene-write-advice-button',
+      type: 'button',
+      onClick: actions.writeAdviceFromSailing,
+    }, 'Advies schrijven'))
     overlays.push(h(
       'p',
       { class: 'scene-controls-hint' },
