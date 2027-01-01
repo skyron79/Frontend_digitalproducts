@@ -31,7 +31,6 @@ export default defineComponent({
     const choiceVisible = shallowRef(false)
     const adviceVisible = shallowRef(false)
     const adviceNotice = shallowRef('')
-    const nearbyAdvice = shallowRef(null)
     const nearbyAdviceCandidate = shallowRef(null)
     const selectedAdvice = shallowRef(null)
     const adviceReading = shallowRef(false)
@@ -40,6 +39,8 @@ export default defineComponent({
       scene: shallowRef(null),
       camera: shallowRef(null),
       boat: shallowRef(null),
+      cameraFollowBoat: shallowRef(false),
+      cameraReady: shallowRef(false),
       bottles: shallowRef([]),
       buoys: shallowRef([]),
       barrels: shallowRef([]),
@@ -50,10 +51,14 @@ export default defineComponent({
       repositionBuoy: shallowRef(null),
       repositionBarrel: shallowRef(null),
       sinkBottle: shallowRef(null),
-      onBottleRead: shallowRef((message) => {
-        if (!nearbyAdvice.value && !selectedAdvice.value) {
-          nearbyAdviceCandidate.value = message
-        }
+      onBottleProximity: shallowRef((bottle, message) => {
+        if (selectedAdvice.value) return
+        const candidateBottle = bottle || null
+        const currentBottle = nearbyAdviceCandidate.value?.bottle || null
+        if (currentBottle === candidateBottle) return
+        nearbyAdviceCandidate.value = candidateBottle
+          ? { bottle: candidateBottle, message }
+          : null
       }),
       sampleWaterSurface: shallowRef(null),
       disposed: shallowRef(false),
@@ -88,6 +93,7 @@ export default defineComponent({
 
     const startSailing = () => {
       choiceVisible.value = false
+      runtime.cameraFollowBoat.value = true
       void loadApprovedMessages()
     }
 
@@ -99,8 +105,8 @@ export default defineComponent({
 
     const finishWritingAdvice = () => {
       adviceVisible.value = false
+      startSailing()
       adviceNotice.value = 'Bedankt! Je advies verschijnt in de oceaan na goedkeuring.'
-      void loadApprovedMessages()
       window.clearTimeout(adviceNoticeTimeout)
       adviceNoticeTimeout = window.setTimeout(() => {
         adviceNotice.value = ''
@@ -110,18 +116,6 @@ export default defineComponent({
     const returnToChoices = () => {
       adviceVisible.value = false
       choiceVisible.value = true
-    }
-
-    const openNearbyAdvice = () => {
-      selectedAdvice.value = nearbyAdvice.value
-      nearbyAdvice.value = null
-      nearbyAdviceCandidate.value = null
-      adviceReading.value = false
-    }
-
-    const closeNearbyAdvice = () => {
-      nearbyAdvice.value = null
-      nearbyAdviceCandidate.value = null
     }
 
     const closeSelectedAdvice = () => {
@@ -141,15 +135,12 @@ export default defineComponent({
 
       if (nearbyAdviceCandidate.value) {
         event.preventDefault()
-        nearbyAdvice.value = nearbyAdviceCandidate.value
+        const { bottle, message } = nearbyAdviceCandidate.value
+        bottle.userData.readArmed = false
+        selectedAdvice.value = message
         nearbyAdviceCandidate.value = null
+        adviceReading.value = false
       }
-    }
-
-    const handleChoiceKeydown = (event, activate) => {
-      if (event.key !== 'Enter' && event.code !== 'Space') return
-      event.preventDefault()
-      activate()
     }
 
     const handleStartKeydown = (event) => {
@@ -172,13 +163,13 @@ export default defineComponent({
       const { sun } = dayCycle
 
       const camera = new THREE.PerspectiveCamera(
-        55,
+        30,
         window.innerWidth / window.innerHeight,
         0.1,
-        1200,
-      )
-      camera.position.set(0, 6, 12)
-      camera.lookAt(0, 1, 0)
+        1200, 
+      ) 
+      camera.position.set(15, 15, 22)
+      camera.lookAt(15, -5, 42)
 
       renderer = new THREE.WebGPURenderer({
         canvas: canvasRef.value,
@@ -448,8 +439,8 @@ export default defineComponent({
         enabled: !introVisible.value
           && !choiceVisible.value
           && !adviceVisible.value
-          && !nearbyAdvice.value
-          && !selectedAdvice.value,
+          && !selectedAdvice.value
+          && runtime.cameraReady.value,
       }),
       h(CameraControls, { runtime }),
       ...renderSceneOverlays({
@@ -458,7 +449,7 @@ export default defineComponent({
           adviceVisible: adviceVisible.value,
           adviceNotice: adviceNotice.value,
           adviceReading: adviceReading.value,
-          nearbyAdvice: nearbyAdvice.value,
+          nearbyAdviceCandidate: nearbyAdviceCandidate.value,
           selectedAdvice: selectedAdvice.value,
           oceanMessageError: oceanMessageError.value,
           errorMessage: errorMessage.value,
@@ -466,11 +457,8 @@ export default defineComponent({
           start: startScene,
           writeAdvice: startWritingAdvice,
           startSailing,
-          handleChoiceKeydown,
           returnToChoices,
           finishWritingAdvice,
-          closeNearbyAdvice,
-          openNearbyAdvice,
           closeSelectedAdvice,
           readAdvice: () => { adviceReading.value = true },
           stopReading: () => { adviceReading.value = false },

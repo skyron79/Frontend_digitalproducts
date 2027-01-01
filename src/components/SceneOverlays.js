@@ -1,5 +1,7 @@
 import { h } from 'vue'
 import AdviceForm from './AdviceForm.vue'
+import BottleProximityHint from './BottleProximityHint.vue'
+import HandwrittenText from './HandwrittenText.vue'
 import featherWhiteUrl from '../assets/Feather_White.png'
 import boatWhiteUrl from '../assets/Boat_White.png'
 import startLogoUrl from '../assets/Toss a bottle _logo.png'
@@ -22,25 +24,22 @@ export function renderSceneOverlays(state, actions) {
       role: 'region',
       'aria-labelledby': 'start-title',
     }, [
-      h('div', { class: 'start-card' }, [
+      h('main', { class: 'start-homepage' }, [
         h('h1', { id: 'start-title', class: 'start-logo-heading' }, [
           h('img', { class: 'start-logo', src: startLogoUrl, alt: 'Toss a bottle' }),
         ]),
-        h(
-          'p',
-          { class: 'start-description' },
-          'Iedereen heeft wel iets wat die vroeger graag had willen weten. Met deze website willen we die ervaringen en adviezen verzamelen en met elkaar delen. Zo kan je misschien iets leren uit het verhaal van iemand anders.',
-        ),
-        h(
-          'p',
-          { class: 'start-description' },
-          'Wat zou jij tegen je jongere zelf willen zeggen? Schrijf je advies op, stop die in een fles en gooi ze in de oceaan. Vaar daarna met je bootje rond en ontdek de boodschappen van anderen!',
-        ),
+        h('p', { class: 'start-description' },
+          'Verken de oceaan, ontdek adviezen van anderen en deel wat jij je jongere zelf zou willen meegeven.'),
         h('button', {
-          class: 'start-button',
+          class: 'start-prompt',
           type: 'button',
           onClick: actions.start,
-        }, 'START '),
+          'aria-label': 'Start de ervaring met Spatie',
+        }, [
+          h('span', 'DRUK OP'),
+          h('kbd', 'SPATIE'),
+          h('span', 'OM TE STARTEN'),
+        ]),
       ]),
       renderBranding(),
     ]))
@@ -53,34 +52,41 @@ export function renderSceneOverlays(state, actions) {
       'aria-labelledby': 'choice-title',
       'aria-describedby': 'choice-description',
     }, [
-      h('div', { class: 'choice-content' }, [
-        h('h2', { id: 'choice-title', class: 'choice-title' }, 'Kies jouw pad'),
+      h('main', { class: 'choice-content' }, [
+        h('img', { class: 'choice-logo', src: startLogoUrl, alt: 'Toss a bottle' }),
+        h('h1', { id: 'choice-title', class: 'choice-title' }, 'Kies jouw pad'),
         h('p', {
           id: 'choice-description',
           class: 'choice-description',
         }, 'Stuur een boodschap de oceaan in of ontdek wat anderen hebben achtergelaten.'),
         h('div', { class: 'choice-grid' }, [
-          h('div', {
-            class: 'choice-card',
-            role: 'button',
-            tabindex: 0,
-            onClick: actions.writeAdvice,
-            onKeydown: (event) => actions.handleChoiceKeydown(event, actions.writeAdvice),
-          }, [
+          h('section', { class: 'choice-option' }, [
             h('img', { class: 'choice-card-image', src: featherWhiteUrl, alt: '' }),
-            h('h1', 'Advies schrijven'),
-            h('p', 'Heb je zelf advies of levensles om te delen? Schrijf een boodschap, stop die in een fles en stuur ze de oceaan in, zodat iemand anders ze kan vinden.'),
+            h('h2', 'Schrijf een advies'),
+            h('p', 'Heb je een verhaal of les om te delen? Schrijf een boodschap, stop die in een fles en stuur ze de zee op.'),
+            h('button', {
+              class: 'choice-action',
+              type: 'button',
+              'aria-label': 'Ga naar advies schrijven',
+              onClick: actions.writeAdvice,
+            }, [
+              h('span', 'GA'),
+              h('span', { 'aria-hidden': 'true' }, '→'),
+            ]),
           ]),
-          h('div', {
-            class: 'choice-card',
-            role: 'button',
-            tabindex: 0,
-            onClick: actions.startSailing,
-            onKeydown: (event) => actions.handleChoiceKeydown(event, actions.startSailing),
-          }, [
+          h('section', { class: 'choice-option' }, [
             h('img', { class: 'choice-card-image', src: boatWhiteUrl, alt: '' }),
-            h('h1', 'Varen'),
-            h('p', 'Verken een rustige oceaan vol boodschappen die wachten om ontdekt te worden. Vaar tussen de drijvende flessen en lees welk advies anderen aan hun jongere zelf zouden geven.'),
+            h('h2', 'Zet koers'),
+            h('p', 'Verken een rustige oceaan vol boodschappen die wachten om ontdekt te worden. Vaar tussen flessen en lees welk advies anderen aan hun jongere zelf zouden meegeven.'),
+            h('button', {
+              class: 'choice-action',
+              type: 'button',
+              'aria-label': 'Ga varen',
+              onClick: actions.startSailing,
+            }, [
+              h('span', 'GA'),
+              h('span', { 'aria-hidden': 'true' }, '→'),
+            ]),
           ]),
         ]),
       ]),
@@ -99,37 +105,13 @@ export function renderSceneOverlays(state, actions) {
     overlays.push(h(
       'p',
       { class: 'scene-controls-hint' },
-      'Bestuur met ZQSD of de pijltjestoetsen. Vaar dicht langs een fles en druk op Spatie om ze te openen.',
+      'vaar met ZQSD',
     ))
   }
 
-  if (state.nearbyAdvice) {
-    overlays.push(h('div', {
-      class: 'bottle-open-overlay',
-      role: 'dialog',
-      'aria-modal': 'true',
-      'aria-labelledby': 'bottle-open-title',
-    }, [
-      h('article', { class: 'bottle-open-card' }, [
-        h('button', {
-          class: 'advice-back',
-          type: 'button',
-          onClick: actions.closeNearbyAdvice,
-        }, [
-          h('span', { 'aria-hidden': 'true' }, '←'),
-          'Terug',
-        ]),
-        h('h2', { id: 'bottle-open-title' }, 'Je hebt een flesje gevonden'),
-        h('div', { class: 'bottle-message-actions' }, [
-          h('button', {
-            class: 'start-button',
-            type: 'button',
-            onClick: actions.openNearbyAdvice,
-          }, 'Openen'),
-        ]),
-      ]),
-    ]))
-  }
+  overlays.push(h(BottleProximityHint, {
+    visible: Boolean(state.nearbyAdviceCandidate),
+  }))
 
   if (state.selectedAdvice) {
     overlays.push(h('div', {
@@ -149,18 +131,27 @@ export function renderSceneOverlays(state, actions) {
               h('button', {
                 class: 'bottle-paper-action',
                 type: 'button',
-                onClick: actions.readAdvice,
-              }, 'Lezen'),
+                onClick: actions.closeSelectedAdvice,
+              }, [
+                h('span', { 'aria-hidden': 'true' }, '←'),
+                'Sluiten',
+              ]),
               h('button', {
                 class: 'bottle-paper-action',
                 type: 'button',
-                onClick: actions.closeSelectedAdvice,
-              }, 'Sluiten'),
+                onClick: actions.readAdvice,
+              }, [
+                'Lezen',
+                h('span', { 'aria-hidden': 'true' }, '→'),
+              ]),
             ])
             : null,
           h('div', { class: 'bottle-paper-content' }, [
             h('p', { class: 'bottle-paper-name' }, state.selectedAdvice.username),
-            h('p', { class: 'bottle-paper-text' }, state.selectedAdvice.text),
+            h(HandwrittenText, {
+              class: 'bottle-paper-text',
+              text: state.selectedAdvice.text,
+            }),
           ]),
           state.adviceReading
             ? h('div', {
@@ -177,7 +168,10 @@ export function renderSceneOverlays(state, actions) {
                 'Terug',
               ]),
               h('h3', { class: 'bottle-reading-title' }, state.selectedAdvice.username),
-              h('p', { class: 'bottle-reading-text' }, state.selectedAdvice.text),
+              h(HandwrittenText, {
+                class: 'bottle-reading-text',
+                text: state.selectedAdvice.text,
+              }),
             ])
             : null,
         ]),

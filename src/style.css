@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @plugin "daisyui";
 
+@font-face {
+  font-family: "Imperial Script";
+  src: url("./assets/fonts/ImperialScript-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.handwritten-text {
+  display: block;
+}
+
 html,
 body,
 #app {
@@ -39,13 +51,41 @@ canvas {
   left: 1.5em;
   max-width: calc(100% - 3em);
   margin: 0;
-  padding: 0.75em 1em;
-  border-radius: 0.6em;
-  background: rgb(255 255 255 / 82%);
-  box-shadow: 0 0.2em 0.75em rgb(0 13 27 / 30%);
-  color: #082b43;
-  font: 600 1em/1.4 "Segoe UI", sans-serif;
+  padding: 0;
+  color: #fff;
+  font: 500 1em/1.4 "Poppins", sans-serif;
+  text-shadow: 0 5px 15px rgb(0 0 0 / 85%), 0 0 0.75em rgb(0 0 0 / 75%);
   pointer-events: none;
+}
+
+.bottle-proximity-hint-anchor {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(4em, 8vh, 5em);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.bottle-proximity-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin: 0;
+  color: #fff;
+  font: 500 0.9em/1.3 "Poppins", sans-serif;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 85%), 0 0 0.75em rgb(0 0 0 / 75%);
+  white-space: nowrap;
+}
+
+.bottle-proximity-hint kbd {
+  padding: 0.08em 0.55em;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 0.3em;
+  color: inherit;
+  font: inherit;
+  text-shadow: inherit;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
 }
 
 .start-overlay {
@@ -55,7 +95,9 @@ canvas {
   display: grid;
   place-items: center;
   padding: 2em;
-  background: rgba(0, 13, 27, 0.45);
+  background:
+    linear-gradient(180deg, rgb(5 26 45 / 14%), rgb(5 26 45 / 35%)),
+    radial-gradient(ellipse at center, transparent 30%, rgb(0 13 27 / 22%) 100%);
   font-family: "Segoe UI", sans-serif;
   font-weight: 300;
 }
@@ -88,91 +130,187 @@ canvas {
   text-shadow: 0 1px 3px rgb(0 13 27 / 85%);
 }
 
-.start-card {
-  width: min(100%, 50em);
-  padding: 2.25em;
-  border-radius: 22px;
-  background: rgba(2, 29, 53, 0.884);
-  box-shadow: 0 1.5em 4em rgb(0 13 27 / 35%);
-  color: #d2e9f7;
+.start-homepage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 46em);
+  transform: translateY(-2vh);
+  color: #fff;
   text-align: center;
 }
 
 .start-logo-heading {
-  margin: 0 auto 1em;
+  width: 100%;
+  margin: 0 auto clamp(1.5em, 5vh, 3em);
 }
 
 .start-logo {
   display: block;
-  width: 65%;
+  width: min(70%, 29em);
   height: auto;
   margin: 0 auto;
+  filter: drop-shadow(0 0.1em 0.35em rgb(0 13 27 / 35%));
 }
 
-.choice-content {
-  width: min(100%, 56em);
+.start-homepage .start-description {
+  max-width: 37em;
+  margin: 0 auto clamp(3em, 10vh, 6em);
+  color: #fff;
+  font-size: clamp(1em, 1.4vw, 1.3em);
+  line-height: 1.5;
+  text-shadow: 0 1px 5px rgb(0 13 27 / 85%);
+}
+
+.start-prompt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2em;
+  padding: 0.25em 0.4em;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: 500 0.95em/1.2 "Segoe UI", sans-serif;
+  text-shadow: 0 1px 4px rgb(0 13 27 / 80%);
+  cursor: pointer;
+  transition: transform 160ms ease;
+}
+
+.start-prompt:hover {
+  transform: translateY(-2px);
+}
+
+.start-prompt kbd {
+  min-width: 5.7em;
+  padding: 0.55em 1em;
+  border: 2px solid rgb(255 255 255 / 90%);
+  border-radius: 0.45em;
+  background: rgb(0 13 27 / 12%);
+  color: inherit;
+  font: inherit;
   text-align: center;
 }
 
+.start-prompt:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+}
+
+.choice-content {
+  width: min(100%, 74em);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.choice-logo {
+  display: block;
+  width: clamp(11em, 16vw, 17em);
+  height: auto;
+  margin: 0 auto 0.4em;
+  filter: drop-shadow(0 1px 5px rgb(0 13 27 / 65%));
+}
+
 .choice-title {
-  color: #d2e9f7;
-  font-size: 3em;
-  font-family: "Dancing Script", cursive;
+  margin: 0;
+  color: #fff;
+  font: 700 clamp(2.4em, 5vw, 4em)/1.1 "Segoe UI", sans-serif;
+  text-shadow: 0 1px 5px rgb(0 13 27 / 65%);
 }
 
 .choice-description {
-  margin: 0 auto 1.5em;
-  color: #d2e9f7;;
-  font-size: 1.1em;
-  line-height: 1.4;
+  max-width: 52em;
+  margin: 0.75em auto 0;
+  color: #fff;
+  font-size: clamp(1.05em, 1.8vw, 1.65em);
+  line-height: 1.35;
+  text-shadow: 0 1px 5px rgb(0 13 27 / 75%);
 }
 
 .choice-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5em;
-  width: min(100%, 56em);
+  align-items: stretch;
+  gap: clamp(2em, 8vw, 8em);
+  width: min(100%, 60em);
+  margin: clamp(3em, 12vh, 6em) auto 0;
+  text-align: left;
 }
 
-.choice-card {
-  padding: 2.25em;
-  border-radius: 22px;
-  background: rgba(2, 29, 53, 0.884);
-  box-shadow: 0 1.5em 4em rgb(0 13 27 / 35%);
-  color: #d2e9f7;
-  cursor: pointer;
-  text-align: center;
-  transition: transform 160ms ease, background-color 160ms ease;
+.choice-option {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  color: #fff;
 }
 
 .choice-card-image {
   display: block; 
   max-width: 100%;
-  height: 6em;
-  margin: 0 auto 1em;
+  height: clamp(6.5em, 12vw, 11em);
+  margin: 0 0 1.25em;
   object-fit: contain;
+  filter: drop-shadow(0 1px 4px rgb(0 13 27 / 40%));
 }
 
-.choice-card:hover {
-  transform: translateY(-3px);
-  background: rgba(4, 43, 74, 0.94);
+.choice-option h2 {
+  margin: 0 0 0.45em;
+  color: #fff;
+  font: 700 clamp(1.35em, 2.1vw, 1.9em)/1.2 "Segoe UI", sans-serif;
+  text-shadow: 0 1px 4px rgb(0 13 27 / 65%);
 }
 
-.choice-card:focus-visible {
-  outline: 3px solid #90beda;
-  outline-offset: 4px;
-}
-
-.choice-card h1 {
-  margin: 0 0 0.5em;
-  font-size: 2.75em;
-  font-family: "Dancing Script", cursive;
-}
-
-.choice-card p {
+.choice-option p {
+  flex: 1;
+  max-width: 29em;
   margin: 0;
-  font-size: 1.1em;
-  line-height: 1.4;
+  color: #fff;
+  font-size: clamp(1em, 1.2vw, 1.15em);
+  line-height: 1.45;
+  text-shadow: 0 1px 4px rgb(0 13 27 / 75%);
+}
+
+.choice-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  margin-top: clamp(1em, 3vh, 1.8em);
+  padding: 0 0 0.35em;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: 700 1em/1.2 "Segoe UI", sans-serif;
+  text-shadow: 0 1px 4px rgb(0 13 27 / 75%);
+  cursor: pointer;
+  transition: transform 160ms ease;
+}
+
+.choice-action::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0.25em;
+  border-bottom: 2px solid currentColor;
+  border-radius: 50%;
+  content: "";
+}
+
+.choice-action:hover {
+  transform: translateX(3px);
+}
+
+.choice-action:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+}
+
+.choice-overlay {
+  display: block;
+  overflow-y: auto;
+  padding: clamp(1em, 3vh, 2em) 2em 6em;
 }
 
 .start-description {
@@ -207,29 +345,48 @@ canvas {
   z-index: 3;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(18em, 0.8fr) minmax(20em, 1fr);
-  align-items: center;
-  justify-items: center;
-  gap: 2em;
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: auto;
-  padding: 2em;
-  background: rgb(0 13 27 / 78%);
+  padding: 1.5em clamp(1.5em, 8vw, 9em) 2em;
+  background: linear-gradient(
+    90deg,
+    rgb(0 13 27 / 58%),
+    rgb(0 13 27 / 34%) 58%,
+    rgb(0 13 27 / 20%)
+  );
   font-family: "Segoe UI", sans-serif;
+  color: #fff;
+}
+
+.advice-logo {
+  display: block;
+  width: min(16em, 45vw);
+  height: auto;
+  margin: 0 auto 1em;
+}
+
+.advice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(18em, 0.9fr);
+  align-items: center;
+  gap: clamp(2em, 7vw, 8em);
+  width: min(100%, 100em);
+  min-height: 0;
+  margin: 0 auto;
+}
+
+.advice-layout--name {
+  grid-template-columns: minmax(0, 41em) 1fr;
 }
 
 .advice-panel {
-  width: min(100%, 34em);
-  padding: 1.5em;
-  border-radius: 1.25em;
-  background: rgb(2 29 53 / 96%);
-  box-shadow: 0 1.5em 4em rgb(0 13 27 / 40%);
-  color: #d2e9f7;
+  width: min(100%, 41em);
 }
 
 .advice-back {
   padding: 0;
   background: transparent;
-  color: #b7d9ed;
+  color: #fff;
   font: inherit;
   cursor: pointer;
 }
@@ -239,47 +396,87 @@ canvas {
 }
 
 .advice-panel h1 {
-  margin: 1em 0 0.25em;
-  color: #d2e9f7;
-  font: 600 2em/1.1 "Dancing Script", cursive;
-}
-
-.advice-intro {
-  margin: 0 0 1.5em;
-  color: #b7d9ed;
-  line-height: 1.5;
-  font: 600 1em "Segoe UI", sans-serif;
+  margin: 1.75em 0 1.5em;
+  color: #fff;
+  font: 600 clamp(1.5em, 2.2vw, 2em)/1.2 "Segoe UI", sans-serif;
 }
 
 .advice-form {
   display: grid;
-  gap: 0.6em;
+  gap: 1.5em;
 }
 
 .advice-form label {
   font-weight: 600;
 }
 
-.advice-form input,
+.advice-name-field {
+  display: grid;
+  gap: 0.5em;
+}
+
+.advice-name-field input,
 .advice-form textarea {
   width: 100%;
-  padding: 0.8em 0.9em;
-  border-radius: 0.55em;
-  background: rgb(255 255 255 / 96%);
-  color: #17364b;
+  padding: 0.65em 0;
+  border: 0;
+  border-bottom: 2px solid rgb(255 255 255 / 90%);
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
   font: 1em/1.4 "Segoe UI", sans-serif;
 }
 
-.advice-form textarea {
-  min-height: 8em;
-  resize: vertical;
+.advice-name-field input::placeholder,
+.advice-form textarea::placeholder {
+  color: rgb(255 255 255 / 82%);
 }
 
-.advice-form input:focus-visible,
+.advice-name-field input:disabled {
+  opacity: 0.5;
+}
+
+.advice-form textarea {
+  min-height: 6em;
+  resize: vertical;
+  font: 400 clamp(1.8em, 2.5vw, 2.5em)/1.15 "Imperial Script", cursive;
+}
+
+.advice-name-field input:focus-visible,
 .advice-form textarea:focus-visible,
-.advice-back:focus-visible {
-  outline: 3px solid #90beda;
+.advice-back:focus-visible,
+.advice-anonymous-option input:focus-visible {
+  outline: 3px solid #d2e9f7;
   outline-offset: 2px;
+}
+
+.advice-identity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75em 1.75em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.advice-identity legend {
+  margin-bottom: 0.75em;
+  font-weight: 600;
+}
+
+.advice-anonymous-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-weight: 400 !important;
+  cursor: pointer;
+}
+
+.advice-anonymous-option input {
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0;
+  accent-color: #b1d9ef;
 }
 
 .advice-message-label {
@@ -290,36 +487,35 @@ canvas {
 }
 
 .advice-message-label span {
-  color: #b7d9ed;
+  color: rgb(255 255 255 / 88%);
   font-size: 0.85em;
 }
 
 .advice-moderation-note {
-  margin: 0.5em 0;
-  color: #b7d9ed;
+  margin: 0;
+  color: rgb(255 255 255 / 88%);
   font-size: 0.9em;
   line-height: 1.4;
 }
 
 .advice-error {
-  margin: 0.4em 0;
+  margin: 0;
   color: #ffb4a9;
 }
 
 .advice-submit {
-  margin-top: 0.4em;
-  padding: 0.8em 1.2em;
-  border-radius: 999px;
-  background: #90beda;
-  color: #082b43;
+  justify-self: end;
+  padding: 0.5em 0;
+  background: transparent;
+  color: #fff;
   font: 600 1em/1.2 "Segoe UI", sans-serif;
   cursor: pointer;
-  transition: background-color 160ms ease, transform 160ms ease;
+  transition: opacity 160ms ease, transform 160ms ease;
 }
 
 .advice-submit:hover:not(:disabled) {
   transform: translateY(-2px);
-  background: #b1d9ef;
+  opacity: 0.82;
 }
 
 .advice-submit:focus-visible {
@@ -327,9 +523,26 @@ canvas {
   outline-offset: 3px;
 }
 
+.advice-submit span {
+  margin-left: 0.35em;
+}
+
 .advice-submit:disabled {
   cursor: wait;
   opacity: 0.7;
+}
+
+.advice-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+.advice-actions .advice-back,
+.advice-actions .advice-submit {
+  padding: 0.5em 0;
+  font: 600 1em/1.2 "Segoe UI", sans-serif;
 }
 
 .advice-paper {
@@ -351,20 +564,20 @@ canvas {
   inset: 12% 13%;
   overflow: hidden;
   color: #3b2b1d;
-  font: 500 1.2em/1.45 "Dancing Script", cursive;
+  font: 500 clamp(1.1em, 1.6vw, 1.5em)/1.45 "Dancing Script", cursive;
   overflow-wrap: anywhere;
   pointer-events: none;
   white-space: pre-wrap;
 }
 
 .advice-paper-name {
-  margin: 0 0 0.8em;
-  font-size: 1.15em;
-  font-weight: 700;
+  margin: 0 0 0.35em;
+  font: 400 clamp(2.2em, 2.8vw, 3em)/1.1 "Imperial Script", cursive;
 }
 
 .advice-paper-text {
   margin: 0;
+  font: 400 clamp(2em, 2.5vw, 2.8em)/1.15 "Imperial Script", cursive;
 }
 
 .advice-success-notice {
@@ -384,66 +597,51 @@ canvas {
   text-align: center;
 }
 
-.bottle-open-overlay,
 .bottle-paper-overlay {
   position: absolute;
   z-index: 4;
   inset: 0;
   display: grid;
-  place-items: center;
-  padding: 1.5em;
+  place-items: center end;
+  padding: 1.5em clamp(1.5em, 8vw, 9em);
   background: rgb(0 13 27 / 55%);
   font-family: "Segoe UI", sans-serif;
-}
-
-.bottle-open-card {
-  width: min(100%, 34em);
-  padding: clamp(1.5em, 4vw, 3em);
-  border-radius: 1.25em;
-  background: rgb(2 29 53 / 96%);
-  box-shadow: 0 1.5em 4em rgb(0 13 27 / 45%);
-  color: #d2e9f7;
-  text-align: center;
-}
-
-.bottle-open-card .advice-back {
-  display: block;
-  margin-top: -0.5em;
-  margin-bottom: 0.5em;
-  text-align: left;
-}
-
-.bottle-open-card h2,
-.bottle-paper-card h2 {
-  margin: 0 0 0.75em;
-  font: 600 1.6em/1.3 "Segoe UI", sans-serif;
-}
-
-.bottle-open-text {
-  margin: 0;
-  font-size: 1.1em;
 }
 
 .bottle-paper-actions {
   position: absolute;
   z-index: 2;
-  bottom: 0.75em;
-  right: 1em;
-  left: 1em;
+  right: clamp(1.5em, 4vw, 3em);
+  bottom: clamp(2em, 5vh, 3.5em);
+  left: clamp(1.5em, 4vw, 3em);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 .bottle-paper-action {
-  padding: 1.2em 1.8em;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.35em 0.2em 0.65em;
   background: transparent;
   color: #17120e;
-  font: 400 1em/1.2 "Segoe UI", sans-serif;
-  text-shadow: 0 1px 8px rgb(59 43 29 / 80%);
+  font: 400 1em/1.2 "Poppins", sans-serif;
   cursor: pointer;
 }
 
+.bottle-paper-action::after {
+  position: absolute;
+  right: 0;
+  bottom: 0.3em;
+  left: 0;
+  height: 0.25em;
+  border-bottom: 1px solid currentColor;
+  border-radius: 50%;
+  content: "";
+  transform: rotate(-1.5deg);
+}
 
 .bottle-paper-action:focus-visible {
   outline: 2px solid #17120e;
@@ -451,9 +649,8 @@ canvas {
 }
 
 .bottle-paper-card {
-  width: min(100%, 24em);
-  max-height: calc(100dvh - 2em);
-  overflow: auto;
+  width: min(90vw, 44em, 64vh);
+  overflow: visible;
   padding: 0;
   background: transparent;
   color: #d2e9f7;
@@ -462,8 +659,7 @@ canvas {
 
 .bottle-paper {
   position: relative;
-  width: min(100%, 24em);
-  max-height: 55vh;
+  width: 100%;
   margin: 0 auto;
   aspect-ratio: 623 / 847;
 }
@@ -477,7 +673,7 @@ canvas {
 .bottle-paper-content {
   position: absolute;
   inset: 12% 13%;
-  overflow: auto;
+  overflow: hidden;
   color: #3b2b1d;
   font: 500 1.2em/1.45 "Dancing Script", cursive;
   overflow-wrap: anywhere;
@@ -485,13 +681,27 @@ canvas {
 }
 
 .bottle-paper-name {
-  margin: 0 0 0.8em;
-  font-size: 1.15em;
-  font-weight: 700;
+  margin: 0 0 0.35em;
+  font: 400 clamp(1.8em, 2vw, 2.2em)/1.1 "Imperial Script", cursive;
 }
 
 .bottle-paper-text {
   margin: 0;
+  font: 400 clamp(1.45em, 1.55vw, 1.7em)/1.15 "Imperial Script", cursive;
+}
+
+.bottle-reading-text {
+  width: min(24vw, 30em);
+  max-width: 100%;
+  margin: 0;
+  font: 400 clamp(1em, 1.4vw, 1.2em)/1.5 "Poppins", sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bottle-reading-title {
+  margin: 0;
+  font: 600 clamp(1.3em, 1.8vw, 1.6em)/1.3 "Poppins", sans-serif;
 }
 
 .bottle-reading-overlay {
@@ -500,15 +710,15 @@ canvas {
   inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75em;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 1em;
   overflow: auto;
-  padding: 3.5em 13% 12%;
-  background: rgba(0, 0, 0, 0.70);
+  padding: clamp(8em, 20vh, 12em) clamp(2em, 8vw, 9em) 3em 58vw;
+  background: rgb(0 0 0 / 70%);
   color:#d2e9f7;
-  font-family: "Segoe UI", sans-serif;
-  text-align: center;
+  font-family: "Poppins", sans-serif;
+  text-align: left;
 }
 
 .bottle-reading-overlay .advice-back {
@@ -517,4 +727,240 @@ canvas {
   left: 1.5em;
   color: #d2e9f7;
   text-align: left;
+}
+
+@media (max-width: 700px) {
+  .bottle-paper-overlay {
+    place-items: center;
+    padding: 1em;
+  }
+
+  .bottle-reading-overlay {
+    padding: 29vh 12vw 3em;
+  }
+
+  .bottle-reading-title {
+    font-size: clamp(1.2em, 5vw, 1.5em);
+  }
+
+  .bottle-reading-text {
+    width: 100%;
+    font-size: clamp(1em, 4.2vw, 1.1em);
+  }
+
+  .advice-overlay {
+    align-content: start;
+    padding: 1em 1.25em 2em;
+    background: linear-gradient(
+      180deg,
+      rgb(0 13 27 / 62%),
+      rgb(0 13 27 / 38%)
+    );
+  }
+
+  .advice-logo {
+    width: min(12em, 48vw);
+    margin-bottom: 0.5em;
+  }
+
+  .advice-layout,
+  .advice-layout--name {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 2em;
+    width: min(100%, 38em);
+  }
+
+  .advice-panel {
+    width: 100%;
+  }
+
+  .advice-panel h1 {
+    margin: 1.25em 0 1em;
+  }
+
+  .advice-form textarea {
+    min-height: 6em;
+  }
+
+  .bottle-reading-text {
+    font-size: clamp(2.2em, 9vw, 3.5em);
+  }
+
+  .advice-paper {
+    width: min(72vw, 24em);
+    height: min(62vh, 34em);
+    min-height: 16em;
+    margin: 0 auto 1em;
+  }
+
+  .advice-paper-content {
+    font-size: clamp(1em, 4vw, 1.3em);
+  }
+
+  .start-overlay {
+    padding: 1.25em;
+  }
+
+  .start-homepage {
+    transform: translateY(-1vh);
+  }
+
+  .start-logo-heading {
+    margin-bottom: 1.5em;
+  }
+
+  .start-logo {
+    width: min(88%, 25em);
+  }
+
+  .start-homepage .start-description {
+    max-width: 32em;
+    margin-bottom: 3em;
+  }
+
+  .start-prompt {
+    gap: 0.75em;
+    font-size: 0.8em;
+  }
+
+  .overlay-branding {
+    right: 1em;
+    bottom: 1em;
+    left: 1em;
+  }
+
+  .overlay-branding img {
+    width: 3em;
+  }
+
+  .overlay-branding p {
+    font-size: 0.8em;
+  }
+
+  .choice-overlay {
+    padding: 1.25em 1.25em 6em;
+  }
+
+  .choice-logo {
+    width: min(45vw, 12em);
+  }
+
+  .choice-title {
+    font-size: clamp(2.2em, 8vw, 3em);
+  }
+
+  .choice-description {
+    max-width: 34em;
+    font-size: 1em;
+  }
+
+  .choice-grid {
+    grid-template-columns: 1fr;
+    gap: 2.5em;
+    width: min(100%, 34em);
+    margin-top: 2.25em;
+  }
+
+  .choice-option {
+    align-items: center;
+    text-align: center;
+  }
+
+  .choice-card-image {
+    height: 5.5em;
+    margin-bottom: 0.75em;
+  }
+
+  .choice-option p {
+    max-width: 30em;
+  }
+
+  .choice-action {
+    margin-top: 1em;
+  }
+}
+
+@media (min-width: 701px) and (max-height: 760px) {
+  .advice-overlay {
+    padding-top: 0.75em;
+    padding-bottom: 1em;
+  }
+
+  .advice-logo {
+    width: 12em;
+    margin-bottom: 0.25em;
+  }
+
+  .advice-layout {
+    gap: clamp(1.5em, 4vw, 4em);
+  }
+
+  .advice-panel h1 {
+    margin: 1em 0;
+    font-size: clamp(1.4em, 2vw, 1.8em);
+  }
+
+  .advice-form {
+    gap: 1em;
+  }
+
+  .advice-form textarea {
+    min-height: 6em;
+  }
+
+  .advice-paper {
+    height: min(68vh, 36em);
+    min-height: 18em;
+  }
+
+  .choice-overlay {
+    padding-top: 0.75em;
+    padding-bottom: 5em;
+  }
+
+  .choice-logo {
+    width: 9em;
+    margin-bottom: 0;
+  }
+
+  .choice-title {
+    font-size: clamp(2.2em, 4.2vw, 3em);
+  }
+
+  .choice-description {
+    margin-top: 0.45em;
+    font-size: 1.05em;
+  }
+
+  .choice-grid {
+    gap: 2em;
+    margin-top: clamp(1.5em, 6vh, 2.75em);
+  }
+
+  .choice-card-image {
+    height: clamp(4.5em, 9vh, 6em);
+    margin-bottom: 0.75em;
+  }
+
+  .choice-option h2 {
+    font-size: 1.5em;
+  }
+
+  .choice-option p {
+    font-size: 0.95em;
+    line-height: 1.35;
+  }
+
+  .choice-action {
+    margin-top: 0.75em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-prompt,
+  .choice-action,
+  .start-button {
+    transition: none;
+  }
 }
