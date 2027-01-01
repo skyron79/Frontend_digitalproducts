@@ -48,6 +48,33 @@ canvas {
   pointer-events: none;
 }
 
+.scene-volume-control {
+  position: absolute;
+  z-index: 5;
+  top: 1em;
+  right: 1em;
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  max-width: calc(100% - 2em);
+  padding: 0.65em 0.9em;
+  border-radius: 0.6em;
+  background: rgb(2 29 53 / 88%);
+  box-shadow: 0 0.2em 0.75em rgb(0 13 27 / 30%);
+  color: #d2e9f7;
+  font: 600 0.95em/1.2 "Segoe UI", sans-serif;
+}
+
+.scene-volume-control input {
+  width: min(8em, 32vw);
+  accent-color: #90beda;
+}
+
+.scene-volume-control output {
+  min-width: 3em;
+  text-align: right;
+}
+
 .start-overlay {
   position: absolute;
   z-index: 2;
