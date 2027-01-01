@@ -59,7 +59,7 @@ function createBottleSparkles(model) {
   const coreMaterial = new THREE.MeshBasicNodeMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.95,
+    opacity: 1,
     depthWrite: false,
     depthTest: true,
     side: THREE.DoubleSide,
@@ -68,10 +68,11 @@ function createBottleSparkles(model) {
   const glowMaterial = new THREE.MeshBasicNodeMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.5,
     depthWrite: false,
     depthTest: true,
     side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
     toneMapped: false,
   })
   const sparkles = new THREE.Group()
@@ -103,7 +104,7 @@ function createBottleSparkles(model) {
         direction.set(Math.cos(angle), 0, Math.sin(angle))
         rotation.setFromUnitVectors(SPARKLE_NORMAL, direction)
         position.set(x, y, z)
-        scale.setScalar(particle.size * pulse * 2.2)
+        scale.setScalar(particle.size * pulse * 2.8)
         matrix.compose(position, rotation, scale)
         glows.setMatrixAt(index, matrix)
         scale.setScalar(particle.size * pulse)
