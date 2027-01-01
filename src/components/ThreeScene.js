@@ -362,6 +362,7 @@ export default defineComponent({
       audioStarted = true
       updateAudioVolume(audioVolume.value)
       for (const audio of allSceneAudio) {
+        if (!audio.paused) continue
         void audio.play().catch((error) => {
           audioStarted = false
           console.error('Unable to play scene audio.', error)
@@ -372,11 +373,21 @@ export default defineComponent({
     const startHomepageAudio = () => {
       updateAudioVolume(audioVolume.value)
       for (const audio of homepageAudio) {
+        if (!audio.paused) continue
         void audio.play().catch((error) => {
           if (error instanceof DOMException && error.name === 'NotAllowedError') return
           console.error('Unable to play homepage ambient audio.', error)
         })
       }
+    }
+
+    const handleHomepageAudioUnlock = () => {
+      if (introVisible.value) startHomepageAudio()
+    }
+
+    const removeHomepageAudioUnlockListeners = () => {
+      window.removeEventListener('pointerdown', handleHomepageAudioUnlock)
+      window.removeEventListener('keydown', handleHomepageAudioUnlock)
     }
 
     const updateWaterLapping = (delta) => {
@@ -419,6 +430,7 @@ export default defineComponent({
     }
 
     const startScene = () => {
+      removeHomepageAudioUnlockListeners()
       startAudio()
       introVisible.value = false
       choiceVisible.value = true
@@ -489,6 +501,8 @@ export default defineComponent({
       let handleResize = () => {}
 
       startHomepageAudio()
+      window.addEventListener('pointerdown', handleHomepageAudioUnlock)
+      window.addEventListener('keydown', handleHomepageAudioUnlock)
       window.addEventListener('keydown', handleStartKeydown)
       window.addEventListener('keydown', handleBottleKeydown)
 
@@ -749,6 +763,7 @@ export default defineComponent({
     })
 
     onUnmounted(() => {
+      removeHomepageAudioUnlockListeners()
       window.removeEventListener('keydown', handleStartKeydown)
       window.removeEventListener('keydown', handleBottleKeydown)
       window.clearTimeout(adviceNoticeTimeout)
