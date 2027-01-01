@@ -17,7 +17,7 @@ import oceanWavesUrl from '../sound effects/ocean waves.mp3'
 import seagullUrl from '../sound effects/seagull.mp3'
 import windBreezeUrl from '../sound effects/wind breeze.mp3'
 import waterLappingUrl from '../sound effects/water lapping.mp3'
-import glassClinkUrl from '../sound effects/glass clink.mp3'
+import glassClinkUrl from '../sound effects/glass clink_1.mp3'
 
 const MAX_PIXEL_RATIO = 1.5
 const LOW_PIXEL_RATIO = 0.75
@@ -252,7 +252,7 @@ export default defineComponent({
         audio.volume = volume * level
       }
       waterLappingAudio.volume = volume * waterLappingLevel
-      glassClinkAudio.volume = THREE.MathUtils.clamp(volume * 1.5, 0, 1)
+      glassClinkAudio.volume = volume * 0.2
     }
 
     const resumeWaterLapping = () => {

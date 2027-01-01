@@ -19,6 +19,107 @@ const LEAN_ROTATION = new THREE.Quaternion().setFromAxisAngle(
   new THREE.Vector3(0, 0, 1),
   THREE.MathUtils.degToRad(10),
 )
+const BOTTLE_SPARKLE_COUNT = 12
+const SPARKLE_NORMAL = new THREE.Vector3(0, 0, 1)
+
+function createSparkleGeometry() {
+  const shape = new THREE.Shape()
+  const outerRadius = 0.12
+  const innerRadius = 0.025
+
+  for (let index = 0; index < 8; index += 1) {
+    const angle = (index * Math.PI) / 4 - Math.PI / 2
+    const radius = index % 2 === 0 ? outerRadius : innerRadius
+    const x = Math.cos(angle) * radius
+    const y = Math.sin(angle) * radius
+    if (index === 0) shape.moveTo(x, y)
+    else shape.lineTo(x, y)
+  }
+  shape.closePath()
+  return new THREE.ShapeGeometry(shape)
+}
+
+function createBottleSparkles(model) {
+  const bounds = new THREE.Box3().setFromObject(model)
+  const center = bounds.getCenter(new THREE.Vector3())
+  const size = bounds.getSize(new THREE.Vector3())
+  const radius = Math.max(size.x, size.z) * 0.65 + 0.08
+  const particles = Array.from({ length: BOTTLE_SPARKLE_COUNT }, (_, index) => ({
+    angle: (index / BOTTLE_SPARKLE_COUNT) * Math.PI * 2 + Math.random() * 0.3,
+    phase: Math.random() * Math.PI * 2,
+    radius: radius * (0.9 + Math.random() * 0.2),
+    size: 0.55 + Math.random() * 0.25,
+    y: THREE.MathUtils.lerp(
+      bounds.min.y + size.y * 0.25,
+      bounds.max.y - size.y * 0.1,
+      Math.random(),
+    ),
+  }))
+  const geometry = createSparkleGeometry()
+  const coreMaterial = new THREE.MeshBasicNodeMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.95,
+    depthWrite: false,
+    depthTest: true,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  })
+  const glowMaterial = new THREE.MeshBasicNodeMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+    depthTest: true,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  })
+  const sparkles = new THREE.Group()
+  const cores = new THREE.InstancedMesh(geometry, coreMaterial, particles.length)
+  const glows = new THREE.InstancedMesh(geometry, glowMaterial, particles.length)
+  cores.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  glows.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  cores.renderOrder = 10
+  glows.renderOrder = 9
+  cores.frustumCulled = false
+  glows.frustumCulled = false
+  sparkles.add(glows, cores)
+  const direction = new THREE.Vector3()
+  const rotation = new THREE.Quaternion()
+  const position = new THREE.Vector3()
+  const scale = new THREE.Vector3()
+  const matrix = new THREE.Matrix4()
+
+  return {
+    points: sparkles,
+    update(time) {
+      for (const [index, particle] of particles.entries()) {
+        const angle = particle.angle + time * (0.24 + (index % 3) * 0.04)
+        const x = center.x + Math.cos(angle) * particle.radius
+        const y = particle.y + Math.sin(time * 1.2 + particle.phase) * 0.055
+        const z = center.z + Math.sin(angle) * particle.radius
+        const pulse = 0.8 + 0.2 * (0.5 + 0.5 * Math.sin(time * 3 + particle.phase))
+
+        direction.set(Math.cos(angle), 0, Math.sin(angle))
+        rotation.setFromUnitVectors(SPARKLE_NORMAL, direction)
+        position.set(x, y, z)
+        scale.setScalar(particle.size * pulse * 2.2)
+        matrix.compose(position, rotation, scale)
+        glows.setMatrixAt(index, matrix)
+        scale.setScalar(particle.size * pulse)
+        matrix.compose(position, rotation, scale)
+        cores.setMatrixAt(index, matrix)
+      }
+      glows.instanceMatrix.needsUpdate = true
+      cores.instanceMatrix.needsUpdate = true
+    },
+    dispose() {
+      geometry.dispose()
+      coreMaterial.dispose()
+      glowMaterial.dispose()
+    },
+  }
+}
 
 function getSinkOffset(elapsed) {
   if (elapsed < SINK_RISE_DURATION_SECONDS) {
@@ -105,7 +206,10 @@ export default defineComponent({
 
         onCleanup(() => {
           cancelled = true
-          for (const state of bottleStates) scene.remove(state.object)
+          for (const state of bottleStates) {
+            scene.remove(state.object)
+            state.sparkles.dispose()
+          }
           runtime.bottles.value = runtime.bottles.value.filter(
             (bottle) => !bottleStates.some((state) => state.object === bottle),
           )
@@ -131,13 +235,16 @@ export default defineComponent({
 
           bottleModel = gltf.scene
           whitenBottleGlass(bottleModel)
-        for (const [index, message] of approvedMessages.entries()) {
+          for (const [index, message] of approvedMessages.entries()) {
             const text = (message.text || message.message).trim()
             const object = new THREE.Group()
             const position = getBottlePosition(index)
-            object.scale.setScalar(0.5)
+            object.scale.setScalar(0.4)
             object.position.set(position.x, position.y - SINK_DEPTH, position.z)
             object.add(bottleModel.clone(true))
+            const sparkles = createBottleSparkles(bottleModel)
+            sparkles.points.visible = true
+            object.add(sparkles.points)
             object.userData.collisionRadius = getHorizontalCollisionRadius(object)
             object.userData.message = {
               id: message._id || message.id || null,
@@ -151,6 +258,7 @@ export default defineComponent({
 
             bottleStates.push({
               object,
+              sparkles,
               position,
               moveStart: position.clone(),
               moveTarget: position.clone(),
@@ -299,6 +407,8 @@ export default defineComponent({
               object.quaternion
                 .setFromUnitVectors(up, surfaceNormal)
                 .multiply(LEAN_ROTATION)
+              state.sparkles.points.visible = !state.sinking
+              state.sparkles.update(timeSeconds)
             }
           }
           runtime.updateBottles.value = updateBottles
