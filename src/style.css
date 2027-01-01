@@ -58,6 +58,82 @@ canvas {
   pointer-events: none;
 }
 
+.scene-volume-control {
+  position: absolute;
+  z-index: 6;
+  right: 1.5em;
+  bottom: 1.5em;
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  margin: 0;
+  color: #fff;
+  font: 500 0.8em/1 "Poppins", sans-serif;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+}
+
+.scene-volume-control--menu {
+  bottom: 5.5em;
+}
+
+.scene-volume-icon,
+.scene-volume-icon svg {
+  display: block;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.scene-volume-slider {
+  width: 7em;
+  height: 1em;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.scene-volume-slider::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 75%);
+}
+
+.scene-volume-slider::-moz-range-track {
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 75%);
+}
+
+.scene-volume-slider::-webkit-slider-thumb {
+  width: 0.65em;
+  height: 0.65em;
+  margin-top: -0.25em;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
+}
+
+.scene-volume-slider::-moz-range-thumb {
+  width: 0.65em;
+  height: 0.65em;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
+}
+
+.scene-volume-slider:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 0.3em;
+}
+
+.scene-volume-value {
+  min-width: 2em;
+  text-align: right;
+}
+
 .bottle-proximity-hint-anchor {
   position: absolute;
   z-index: 2;
@@ -730,6 +806,21 @@ canvas {
 }
 
 @media (max-width: 700px) {
+  .scene-volume-control {
+    right: 1em;
+    bottom: 1em;
+    gap: 0.45em;
+    font-size: 0.75em;
+  }
+
+  .scene-volume-control--menu {
+    bottom: 5em;
+  }
+
+  .scene-volume-slider {
+    width: 5.5em;
+  }
+
   .bottle-paper-overlay {
     place-items: center;
     padding: 1em;

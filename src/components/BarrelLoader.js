@@ -3,10 +3,12 @@ import * as THREE from 'three/webgpu'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { publicAsset } from '../assets.ts'
 import {
+  applyToonMaterial,
   disposeModel,
   getHorizontalCollisionRadius,
   isClearOfIslandColliders,
   isClearOfShips,
+  scalePropPosition,
 } from './modelUtils.js'
 
 const OCEAN_BARREL_PLACEMENTS = [
@@ -106,6 +108,7 @@ export default defineComponent({
             barrelModel = undefined
             return
           }
+          applyToonMaterial(barrelModel)
 
           const modelBounds = new THREE.Box3().setFromObject(barrelModel)
           const buoyColliders = buoys.map((buoy) => ({
@@ -116,7 +119,8 @@ export default defineComponent({
           const acceptedPositions = []
           for (const placement of OCEAN_BARREL_PLACEMENTS) {
             const scale = placement.scale * randomBetween(0.9, 1.1)
-            const position = new THREE.Vector3(placement.x, 0, placement.z)
+            const scaledPosition = scalePropPosition(placement.x, placement.z)
+            const position = new THREE.Vector3(scaledPosition.x, 0, scaledPosition.z)
             if (position.distanceToSquared(START_POSITION) < (START_CLEARANCE + scale) ** 2) {
               continue
             }
