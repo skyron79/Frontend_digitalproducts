@@ -30,11 +30,16 @@ export default defineComponent({
       if (!props.enabled || !controlKeys.has(key)) return
       event.preventDefault()
       pressedKeys.add(key)
+      runtime.setEngineInput.value?.(pressedKeys.size > 0)
     }
     const handleKeyUp = (event) => {
       pressedKeys.delete(event.key.toLowerCase())
+      runtime.setEngineInput.value?.(pressedKeys.size > 0)
     }
-    const clearPressedKeys = () => pressedKeys.clear()
+    const clearPressedKeys = () => {
+      pressedKeys.clear()
+      runtime.setEngineInput.value?.(false)
+    }
 
     const resolvePolygonCollision = (boat, collider, boatRadius) => {
       let inside = true
@@ -346,6 +351,7 @@ export default defineComponent({
       window.removeEventListener('keyup', handleKeyUp)
       window.removeEventListener('blur', clearPressedKeys)
       pressedKeys.clear()
+      runtime.setEngineInput.value?.(false)
       runtime.forwardSpeed.value = 0
       runtime.wakeCurvature.value = 0
       if (runtime.updateBoat.value === updateBoat) runtime.updateBoat.value = null

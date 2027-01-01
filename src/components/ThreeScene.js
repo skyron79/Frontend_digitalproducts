@@ -18,6 +18,9 @@ import seagullUrl from '../sound effects/seagull.mp3'
 import windBreezeUrl from '../sound effects/wind breeze.mp3'
 import waterLappingUrl from '../sound effects/water lapping.mp3'
 import glassClinkUrl from '../sound effects/glass clink_1.mp3'
+import engineStartUrl from '../sound effects/engine_start.mp3'
+import engineMidUrl from '../sound effects/engine_mid.mp3'
+import engineStopUrl from '../sound effects/engine_stop.mp3'
 
 const MAX_PIXEL_RATIO = 1.5
 const LOW_PIXEL_RATIO = 0.75
@@ -205,6 +208,8 @@ export default defineComponent({
       updateRowboats: shallowRef(null),
       updateCamera: shallowRef(null),
       forwardSpeed: shallowRef(0),
+      engineInputActive: shallowRef(false),
+      setEngineInput: shallowRef(null),
       wakeCurvature: shallowRef(0),
     }
     const {
@@ -233,11 +238,23 @@ export default defineComponent({
     const waterLappingAudio = new Audio(waterLappingUrl)
     waterLappingAudio.loop = true
     const glassClinkAudio = new Audio(glassClinkUrl)
+    const engineStartAudio = new Audio(engineStartUrl)
+    const engineMidAudio = new Audio(engineMidUrl)
+    const engineStopAudio = new Audio(engineStopUrl)
+    engineMidAudio.loop = true
+    let engineState = 'stopped'
+    let engineIdleSeconds = 0
     let waterLappingLevel = WATER_LAPPING_FAR_LEVEL
     let waterLappingPlayPending = false
     let bottleWasNear = false
     const allSceneAudio = [...sceneAudio.map(({ audio }) => audio), waterLappingAudio]
-    const audioToStop = [...allSceneAudio, glassClinkAudio]
+    const audioToStop = [
+      ...allSceneAudio,
+      glassClinkAudio,
+      engineStartAudio,
+      engineMidAudio,
+      engineStopAudio,
+    ]
     for (const { audio } of sceneAudio) audio.loop = true
     const playBottleClink = () => {
       glassClinkAudio.currentTime = 0
@@ -253,6 +270,71 @@ export default defineComponent({
       }
       waterLappingAudio.volume = volume * waterLappingLevel
       glassClinkAudio.volume = volume * 0.2
+      engineStartAudio.volume = volume * 0.4
+      engineMidAudio.volume = volume * 0.4
+      engineStopAudio.volume = volume * 0.4
+    }
+
+    const playEngineOngoing = () => {
+      if (engineState !== 'starting') return
+      engineState = 'ongoing'
+      engineMidAudio.currentTime = 0
+      void engineMidAudio.play().catch((error) => {
+        if (engineState === 'ongoing') engineState = 'stopped'
+        console.error('Unable to play the ongoing engine sound.', error)
+      })
+    }
+    const finishEngineStop = () => {
+      if (engineState === 'stopping') engineState = 'stopped'
+    }
+    engineStartAudio.addEventListener('ended', playEngineOngoing)
+    engineStopAudio.addEventListener('ended', finishEngineStop)
+
+    const startEngine = () => {
+      if (engineState === 'starting' || engineState === 'ongoing') return
+
+      engineStopAudio.pause()
+      engineStopAudio.currentTime = 0
+      engineStartAudio.currentTime = 0
+      engineState = 'starting'
+      void engineStartAudio.play().catch((error) => {
+        if (engineState === 'starting') engineState = 'stopped'
+        console.error('Unable to play the engine start sound.', error)
+      })
+    }
+    const stopEngine = () => {
+      if (engineState === 'stopped' || engineState === 'stopping') return
+
+      engineStartAudio.pause()
+      engineMidAudio.pause()
+      engineStartAudio.currentTime = 0
+      engineMidAudio.currentTime = 0
+      engineStopAudio.currentTime = 0
+      engineState = 'stopping'
+      void engineStopAudio.play().catch((error) => {
+        if (engineState === 'stopping') engineState = 'stopped'
+        console.error('Unable to play the engine stop sound.', error)
+      })
+    }
+    runtime.setEngineInput.value = (active) => {
+      runtime.engineInputActive.value = active
+      if (active) {
+        engineIdleSeconds = 0
+        startEngine()
+      }
+    }
+    const updateEngineAudio = (delta) => {
+      if (runtime.engineInputActive.value) {
+        engineIdleSeconds = 0
+        return
+      }
+      if (engineState !== 'starting' && engineState !== 'ongoing') return
+
+      engineIdleSeconds += delta
+      if (engineIdleSeconds >= 10) {
+        engineIdleSeconds = 0
+        stopEngine()
+      }
     }
 
     const resumeWaterLapping = () => {
@@ -573,6 +655,7 @@ export default defineComponent({
           const delta = Math.min(clock.getDelta(), 0.05)
           elapsed += delta
           updateAdaptiveQuality(delta)
+          updateEngineAudio(delta)
 
           skybox.setWeights(...dayCycle.getSkyWeights(elapsed))
           skybox.mesh.position.copy(camera.position)
@@ -664,6 +747,10 @@ export default defineComponent({
       window.removeEventListener('keydown', handleStartKeydown)
       window.removeEventListener('keydown', handleBottleKeydown)
       window.clearTimeout(adviceNoticeTimeout)
+      runtime.setEngineInput.value = null
+      runtime.engineInputActive.value = false
+      engineStartAudio.removeEventListener('ended', playEngineOngoing)
+      engineStopAudio.removeEventListener('ended', finishEngineStop)
       for (const audio of audioToStop) {
         audio.pause()
         audio.currentTime = 0
