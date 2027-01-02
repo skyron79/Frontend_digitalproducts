@@ -9,8 +9,10 @@ import {
   scalePropPosition,
 } from './modelUtils.js'
 
-const STATIC_CLEARANCE = 0.22
+const STATIC_CLEARANCE = 0
 const MAX_WAVE_HEIGHT = WAVE_SETTINGS.first.height + WAVE_SETTINGS.second.height
+const SHORELINE_WIDTH = 0.28
+const SHORELINE_HEIGHT = MAX_WAVE_HEIGHT + STATIC_CLEARANCE + 0.002
 
 const ISLAND_VARIANTS = [
   {
@@ -80,6 +82,11 @@ const ISLAND_VARIANTS = [
 ]
 
 const LUSH_VARIANT = ISLAND_VARIANTS.find(({ name }) => name === 'lush')
+const START_ISLAND = {
+  ...ISLAND_VARIANTS.find(({ name }) => name === 'sandbar'),
+  name: 'start-sandbar',
+  scale: [2.4, 2.8],
+}
 const LARGE_ISLAND = {
   ...LUSH_VARIANT,
   name: 'large-lush',
@@ -121,6 +128,7 @@ const ISLAND_PLACEMENTS = [
 ]
 
 const LARGE_ISLAND_PLACEMENT = { x: 100, z: -68 }
+const START_ISLAND_PLACEMENT = { x: 0, z: 42 }
 
 const STRUCTURE_PLATFORM_FILE = 'structures/platform.glb'
 const EXISTING_STRUCTURE_LAYOUTS = {
@@ -272,6 +280,117 @@ function getHorizontalConvexHull(model) {
     }
   })
   return convexHull(points)
+}
+
+function getBaseContours(model) {
+  model.updateMatrixWorld(true)
+  const edgeMap = new Map()
+  const pointMap = new Map()
+  const precision = 10000
+  const keyFor = (point) => (
+    `${Math.round(point.x * precision)}:${Math.round(point.z * precision)}`
+  )
+
+  const addEdge = (first, second) => {
+    const firstKey = keyFor(first)
+    const secondKey = keyFor(second)
+    const edgeKey = firstKey < secondKey
+      ? `${firstKey}|${secondKey}`
+      : `${secondKey}|${firstKey}`
+    const edge = edgeMap.get(edgeKey)
+    pointMap.set(firstKey, { x: first.x, z: first.z })
+    pointMap.set(secondKey, { x: second.x, z: second.z })
+
+    if (edge) {
+      edge.count += 1
+      return
+    }
+
+    edgeMap.set(edgeKey, {
+      aKey: firstKey,
+      bKey: secondKey,
+      count: 1,
+    })
+  }
+
+  const trianglePoints = [
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ]
+
+  model.traverse((source) => {
+    if (!source.isMesh) return
+
+    const geometry = source.geometry
+    const positions = geometry.getAttribute('position')
+    const indices = geometry.index?.array
+    const indexCount = indices?.length ?? positions.count
+    const meshBounds = new THREE.Box3().setFromObject(source)
+
+    for (let index = 0; index + 2 < indexCount; index += 3) {
+      for (let vertex = 0; vertex < 3; vertex += 1) {
+        const sourceIndex = indices ? indices[index + vertex] : index + vertex
+        trianglePoints[vertex]
+          .fromBufferAttribute(positions, sourceIndex)
+          .applyMatrix4(source.matrixWorld)
+      }
+
+      if (trianglePoints.some((point) => (
+        Math.abs(point.y - meshBounds.min.y) > 1e-4
+      ))) continue
+
+      addEdge(trianglePoints[0], trianglePoints[1])
+      addEdge(trianglePoints[1], trianglePoints[2])
+      addEdge(trianglePoints[2], trianglePoints[0])
+    }
+  })
+
+  const boundaryEdges = [...edgeMap.values()].filter(({ count }) => count === 1)
+  const adjacentEdges = new Map()
+  for (const [index, edge] of boundaryEdges.entries()) {
+    for (const key of [edge.aKey, edge.bKey]) {
+      const adjacent = adjacentEdges.get(key) ?? []
+      adjacent.push(index)
+      adjacentEdges.set(key, adjacent)
+    }
+  }
+
+  const unvisited = new Set(boundaryEdges.map((_, index) => index))
+  const contours = []
+  while (unvisited.size > 0) {
+    const firstIndex = unvisited.values().next().value
+    const firstEdge = boundaryEdges[firstIndex]
+    const startKey = firstEdge.aKey
+    let currentKey = firstEdge.bKey
+    const contour = [pointMap.get(startKey)]
+    unvisited.delete(firstIndex)
+
+    while (currentKey !== startKey && contour.length <= boundaryEdges.length) {
+      contour.push(pointMap.get(currentKey))
+      const nextIndex = adjacentEdges
+        .get(currentKey)
+        ?.find((edgeIndex) => unvisited.has(edgeIndex))
+      if (nextIndex === undefined) break
+
+      unvisited.delete(nextIndex)
+      const nextEdge = boundaryEdges[nextIndex]
+      currentKey = nextEdge.aKey === currentKey
+        ? nextEdge.bKey
+        : nextEdge.aKey
+    }
+
+    if (currentKey !== startKey || contour.length < 3) continue
+
+    const signedArea = contour.reduce((area, point, index) => {
+      const next = contour[(index + 1) % contour.length]
+      return area + point.x * next.z - next.x * point.z
+    }, 0)
+    if (signedArea < 0) contour.reverse()
+    contours.push(contour)
+  }
+
+  return contours
 }
 
 function getIslandVariants() {
@@ -471,6 +590,86 @@ function addCollider(vertices, colliders, debugObjects, debugVisible) {
   debugObjects.push(line)
 }
 
+function offsetPolygon(vertices, distance) {
+  return vertices.map((vertex, index) => {
+    const previous = vertices[(index + vertices.length - 1) % vertices.length]
+    const next = vertices[(index + 1) % vertices.length]
+    const previousEdge = { x: vertex.x - previous.x, z: vertex.z - previous.z }
+    const nextEdge = { x: next.x - vertex.x, z: next.z - vertex.z }
+    const previousLength = Math.hypot(previousEdge.x, previousEdge.z)
+    const nextLength = Math.hypot(nextEdge.x, nextEdge.z)
+    const previousNormal = {
+      x: previousEdge.z / previousLength,
+      z: -previousEdge.x / previousLength,
+    }
+    const nextNormal = {
+      x: nextEdge.z / nextLength,
+      z: -nextEdge.x / nextLength,
+    }
+    const miterX = previousNormal.x + nextNormal.x
+    const miterZ = previousNormal.z + nextNormal.z
+    const miterLength = Math.hypot(miterX, miterZ)
+    const directionX = miterX / miterLength
+    const directionZ = miterZ / miterLength
+    const projection = Math.max(
+      directionX * nextNormal.x + directionZ * nextNormal.z,
+      0.25,
+    )
+    const offset = Math.min(distance / projection, distance * 4)
+
+    return {
+      x: vertex.x + directionX * offset,
+      z: vertex.z + directionZ * offset,
+    }
+  })
+}
+
+function addIslandShoreline(
+  instances,
+  scene,
+  material,
+  shorelineObjects,
+) {
+  const positions = []
+  const indices = []
+
+  for (const { contours, position, scale, rotation } of instances) {
+    for (const contour of contours) {
+      const vertices = transformHull(contour, position, scale, rotation)
+      const outerVertices = offsetPolygon(vertices, SHORELINE_WIDTH)
+      const start = positions.length / 3
+
+      for (const [index, vertex] of vertices.entries()) {
+        const outer = outerVertices[index]
+        positions.push(
+          vertex.x, SHORELINE_HEIGHT, vertex.z,
+          outer.x, SHORELINE_HEIGHT, outer.z,
+        )
+      }
+
+      for (let index = 0; index < vertices.length; index += 1) {
+        const next = (index + 1) % vertices.length
+        const inner = start + index * 2
+        const outer = inner + 1
+        const nextInner = start + next * 2
+        const nextOuter = nextInner + 1
+        indices.push(inner, nextInner, nextOuter, inner, nextOuter, outer)
+      }
+    }
+  }
+
+  if (positions.length === 0) return
+
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  const shoreline = new THREE.Mesh(geometry, material)
+  shoreline.renderOrder = 1
+  shoreline.frustumCulled = false
+  scene.add(shoreline)
+  shorelineObjects.push(shoreline)
+}
+
 export default defineComponent({
   name: 'IslandLoader',
   props: {
@@ -503,6 +702,15 @@ export default defineComponent({
         let cancelled = false
         const sceneObjects = []
         debugObjects = []
+        const shorelineObjects = []
+        const shorelineMaterial = new THREE.MeshBasicMaterial({
+          color: 0xe9fcff,
+          transparent: true,
+          opacity: 0.68,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          toneMapped: false,
+        })
         const sourceModels = []
         const islandColliders = []
         const disposeIslands = () => {
@@ -510,6 +718,11 @@ export default defineComponent({
             runtime.islandColliders.value = []
           }
           for (const object of sceneObjects.splice(0)) scene.remove(object)
+          for (const shoreline of shorelineObjects.splice(0)) {
+            scene.remove(shoreline)
+            shoreline.geometry.dispose()
+          }
+          shorelineMaterial.dispose()
           for (const object of debugObjects.splice(0)) {
             scene.remove(object)
             object.geometry.dispose()
@@ -554,6 +767,11 @@ export default defineComponent({
           const hulls = new Map(
             loaded.map(({ file, model }) => [file, getHorizontalConvexHull(model)]),
           )
+          const baseContours = new Map(
+            loaded
+              .filter(({ file }) => file.startsWith('vegetation/patch-'))
+              .map(({ file, model }) => [file, getBaseContours(model)]),
+          )
           const instancesByFile = new Map(
             [...models.keys()].map((file) => [file, []]),
           )
@@ -566,6 +784,10 @@ export default defineComponent({
                 : island,
               center: scalePropPosition(placement.x, placement.z),
             }
+          })
+          placedIslands.push({
+            island: START_ISLAND,
+            center: START_ISLAND_PLACEMENT,
           })
           placedIslands.push({
             island: LARGE_ISLAND,
@@ -588,6 +810,7 @@ export default defineComponent({
             const sine = Math.sin(islandRotation)
             const basePoints = []
             const baseSurfaces = []
+            const shorelineInstances = []
             const obstacleHulls = []
             const rockHulls = []
             const treeClearances = []
@@ -605,6 +828,12 @@ export default defineComponent({
               if (piece.file.startsWith('vegetation/patch-')) {
                 const worldHull = transformHull(hull, position, localScale, rotation)
                 basePoints.push(...worldHull)
+                shorelineInstances.push({
+                  contours: baseContours.get(piece.file),
+                  position,
+                  scale: localScale,
+                  rotation,
+                })
                 baseSurfaces.push({
                   vertices: worldHull,
                   model: models.get(piece.file),
@@ -745,8 +974,15 @@ export default defineComponent({
               }
             }
 
+            const islandHull = convexHull(basePoints)
+            addIslandShoreline(
+              shorelineInstances,
+              scene,
+              shorelineMaterial,
+              shorelineObjects,
+            )
             addCollider(
-              convexHull(basePoints),
+              islandHull,
               islandColliders,
               debugObjects,
               runtime.showIslandColliders.value,

@@ -1,1 +1,3 @@
-export const API_BASE_URL = 'https://digital-products-moonproject.onrender.com'
+export const API_BASE_URL = import.meta.env.DEV
+  ? ''
+  : 'https://digital-products-moonproject.onrender.com'

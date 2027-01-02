@@ -214,6 +214,8 @@ export default defineComponent({
       )
 
       const repositionBottle = runtime.repositionBottle.value
+      let nearbyBottle = null
+      let nearestBottleDistanceSquared = Infinity
       for (const bottle of runtime.bottles.value) {
         if (!bottle.userData.spawned) continue
 
@@ -232,9 +234,10 @@ export default defineComponent({
           bottle.userData.message
           && bottle.userData.readArmed
           && distanceSquared <= readDistance ** 2
+          && distanceSquared < nearestBottleDistanceSquared
         ) {
-          runtime.onBottleRead.value?.(bottle.userData.message)
-          bottle.userData.readArmed = false
+          nearbyBottle = bottle
+          nearestBottleDistanceSquared = distanceSquared
         }
 
         if (!bottle.userData.collisionArmed) {
@@ -265,6 +268,10 @@ export default defineComponent({
         )
         bottle.userData.collisionArmed = false
       }
+      runtime.onBottleProximity.value?.(
+        nearbyBottle,
+        nearbyBottle?.userData.message ?? null,
+      )
 
       const repositionBuoy = runtime.repositionBuoy.value
       for (const buoy of runtime.buoys.value) {
