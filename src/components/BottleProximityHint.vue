@@ -50,9 +50,9 @@ onBeforeUnmount(() => {
     :aria-hidden="!visible"
   >
     <div ref="hint" class="bottle-proximity-hint">
-      <span>press</span>
-      <kbd>SPACE</kbd>
-      <span>to open</span>
+      <span>Druk op</span>
+      <kbd>SPATIE</kbd>
+      <span>om te openen</span>
     </div>
   </div>
 </template>

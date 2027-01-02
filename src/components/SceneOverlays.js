@@ -149,12 +149,13 @@ export function renderSceneOverlays(state, actions) {
     overlays.push(h(
       'p',
       { class: 'scene-controls-hint' },
-      'vaar met ZQSD',
+      'vaar met ZQSD en gebruik de muis om rond te kijken',
     ))
     overlays.push(h('button', {
       class: 'scene-advice-button',
       type: 'button',
       'aria-label': 'Schrijf een advies',
+      disabled: Boolean(state.selectedAdvice) || state.adviceReading,
       onClick: actions.writeAdvice,
     }, 'Schrijf een advies'))
   }
