@@ -58,6 +58,21 @@ canvas {
   pointer-events: none;
 }
 
+.scene-advice-button {
+  position: absolute;
+  z-index: 6;
+  top: 1.5em;
+  right: 1.5em;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 999px;
+  padding: 0.75em 1.1em;
+  background: rgb(8 43 67 / 82%);
+  color: #fff;
+  font: 600 0.95em/1.2 "Poppins", sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
 .scene-volume-control {
   position: absolute;
   z-index: 6;

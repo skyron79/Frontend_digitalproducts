@@ -70,7 +70,9 @@ async function submitAdvice() {
     emit('submitted')
   } catch (requestError) {
     error.value = requestError instanceof Error
-      ? requestError.message
+       ? requestError.message === 'Failed to fetch'
+        ? 'De server kon niet worden bereikt. Controleer je internetverbinding.'
+        : requestError.message
       : 'Je advies kon niet worden verstuurd.'
   } finally {
     submitting.value = false

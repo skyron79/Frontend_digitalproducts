@@ -151,6 +151,12 @@ export function renderSceneOverlays(state, actions) {
       { class: 'scene-controls-hint' },
       'vaar met ZQSD',
     ))
+    overlays.push(h('button', {
+      class: 'scene-advice-button',
+      type: 'button',
+      'aria-label': 'Schrijf een advies',
+      onClick: actions.writeAdvice,
+    }, 'Schrijf een advies'))
   }
 
   overlays.push(h(BottleProximityHint, {
